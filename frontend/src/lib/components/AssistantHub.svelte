@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import type { ChatMessage, ExtractedTaskPreview, ServerStatus } from '$lib/types';
+  import { fromTzDateTimeInput, toTzDateTimeInput } from '$lib/utils/datetime';
   import { renderMarkdown } from '$lib/utils/markdown';
 
   let {
@@ -209,13 +210,13 @@
                   placeholder="Dari / Pengirim (opsional)"
                 />
                 <input
-                  type="text"
-                  value={item.due_date ? item.due_date.slice(0, 16) : ''}
+                  type="datetime-local"
+                  value={toTzDateTimeInput(item.due_date)}
                   onchange={(e) => {
-                    const v = (e.currentTarget as HTMLInputElement).value.trim();
-                    item.due_date = v ? new Date(v).toISOString() : null;
+                    const v = (e.currentTarget as HTMLInputElement).value;
+                    item.due_date = fromTzDateTimeInput(v);
                   }}
-                  placeholder="Deadline ISO / YYYY-MM-DD HH:mm"
+                  title="Deadline (WIB)"
                 />
               </div>
             </div>

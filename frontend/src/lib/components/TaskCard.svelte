@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Task } from '$lib/types';
+  import { formatDateTimeTz } from '$lib/utils/datetime';
   import { renderMarkdown } from '$lib/utils/markdown';
 
   let {
@@ -71,10 +72,10 @@
   {#if task.start_date || task.due_date}
     <div class="task-meta tabular-nums">
       {#if task.start_date}
-        <span><Icon name="rocket" /> Mulai · {new Date(task.start_date).toLocaleString('id-ID')}</span>
+        <span><Icon name="rocket" /> Mulai · {formatDateTimeTz(task.start_date, 'Asia/Jakarta', true)}</span>
       {/if}
       {#if task.due_date}
-        <span><Icon name="clock" /> Deadline · {new Date(task.due_date).toLocaleString('id-ID')}</span>
+        <span><Icon name="clock" /> Deadline · {formatDateTimeTz(task.due_date, 'Asia/Jakarta', true)}</span>
       {/if}
     </div>
   {/if}

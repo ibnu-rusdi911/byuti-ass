@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Task } from '$lib/types';
+  import { formatDateTimeTz } from '$lib/utils/datetime';
 
   let {
     tasks,
@@ -50,12 +51,7 @@
 
   function formatDeadline(iso: string | null | undefined): string {
     if (!iso) return '';
-    return new Date(iso).toLocaleString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return formatDateTimeTz(iso, 'Asia/Jakarta', true);
   }
 </script>
 

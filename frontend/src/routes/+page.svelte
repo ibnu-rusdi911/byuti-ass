@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { fromTzDateTimeInput, toTzDateTimeInput } from '$lib/utils/datetime';
   import Icon from '$lib/components/Icon.svelte';
   import SkeletonWorkspace from '$lib/components/SkeletonWorkspace.svelte';
   import AssistantHub from '$lib/components/AssistantHub.svelte';
@@ -390,8 +391,8 @@
       notes: target.notes || '',
       tags: target.tags ? target.tags.join(', ') : '',
       links: parsedLinks,
-      start_date: target.start_date ? target.start_date.slice(0, 16) : '',
-      due_date: target.due_date ? target.due_date.slice(0, 16) : ''
+      start_date: toTzDateTimeInput(target.start_date, profile.timezone),
+      due_date: toTzDateTimeInput(target.due_date, profile.timezone)
     };
     isEditing = true;
     showForm = true;
@@ -414,8 +415,8 @@
       notes: formTask.notes,
       tags: formTask.tags ? formTask.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
       external_links: validLinks,
-      start_date: formTask.start_date ? new Date(formTask.start_date).toISOString() : null,
-      due_date: formTask.due_date ? new Date(formTask.due_date).toISOString() : null
+      start_date: fromTzDateTimeInput(formTask.start_date, profile.timezone),
+      due_date: fromTzDateTimeInput(formTask.due_date, profile.timezone)
     };
 
     if (isEditing && formTask.id) {

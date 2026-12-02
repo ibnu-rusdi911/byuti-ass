@@ -166,3 +166,16 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (✔ done)**.
   - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
   - Smoke test HTTP (`http://localhost:5174`): `GET /` unauthenticated → `303` ke `/login`, `GET /login` → `200`, `GET /api/tasks` unauthenticated → `401`, `GET /api/ping` → `200` (`status: online`, `ai_test_response: OK`).
+
+### [Fix Timezone WIB / GMT+7] — 2026-12-02
+- **Penyebab Tanggal Bergeser 7 Jam**:
+  - Container Docker sebelumnya berjalan di `UTC` (`12:36 UTC` alih-alih `19:36 WIB`).
+  - Prompt AI di `backend/src/prompts.ts` sebelumnya hanya mengirim string tanggal lokal tanpa ISO anchor `+07:00` serta kalender eksplisit hari ini/besok/lusa.
+  - Tanggal tanpa offset yang dihasilkan AI diperlakukan sebagai UTC, sementara UI (`AssistantHub.svelte` dan `+page.svelte`) memotong string ISO pakai `.slice(0, 16)` tanpa konversi ke zona waktu WIB.
+- **Perbaikan**:
+  - Menambahkan `TZ=Asia/Jakarta` pada `frontend` dan `backend` di `docker-compose.yml`.
+  - Memperbarui `backend/src/prompts.ts` untuk menyuntikkan referensi ISO `Asia/Jakarta` (`+07:00`), tanggal eksplisit hari ini/besok/lusa, aturan larangan akhiran `Z`/UTC, serta fungsi `normalizeDateToTz()` yang dipanggil di `backend/src/index.ts`.
+  - Menambahkan `frontend/src/lib/utils/datetime.ts` (`toTzDateTimeInput`, `fromTzDateTimeInput`, `formatDateTimeTz`) dan menerapkannya pada `AssistantHub.svelte` (input `datetime-local` pada Preview Card), `UrgencyRadar.svelte`, `TaskCard.svelte`, `TaskDetailModal.svelte`, dan `+page.svelte`.
+- **Hasil Verifikasi**:
+  - Kedua container berjalan di zona waktu `WIB` (`Wed Dec 2 19:46:10 WIB 2026`).
+  - `svelte-check`: **0 errors, 0 warnings**; `tsc --noEmit -p backend/tsconfig.json`: **lulus**.

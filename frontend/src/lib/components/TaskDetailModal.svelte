@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Task, TaskLog } from '$lib/types';
+  import { formatDateTimeTz } from '$lib/utils/datetime';
   import { renderMarkdown } from '$lib/utils/markdown';
 
   let {
@@ -59,10 +60,10 @@
         {/if}
 
         <div class="modal-times tabular-nums">
-          <p><strong>Mulai:</strong> {task.start_date ? new Date(task.start_date).toLocaleString('id-ID') : '-'}</p>
-          <p><strong>Deadline:</strong> {task.due_date ? new Date(task.due_date).toLocaleString('id-ID') : '-'}</p>
+          <p><strong>Mulai:</strong> {formatDateTimeTz(task.start_date)}</p>
+          <p><strong>Deadline:</strong> {formatDateTimeTz(task.due_date)}</p>
           {#if task.completed_at}
-            <p><strong>Selesai:</strong> {new Date(task.completed_at).toLocaleString('id-ID')}</p>
+            <p><strong>Selesai:</strong> {formatDateTimeTz(task.completed_at)}</p>
           {/if}
         </div>
 

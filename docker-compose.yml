@@ -11,6 +11,7 @@ services:
     env_file:
       - ./frontend/.env
     environment:
+      - TZ=Asia/Jakarta
       - HONO_API_URL=http://asisten_backend:8787
     command: sh -c "apt-get update && apt-get install -y --no-install-recommends ca-certificates && npm install && npm run dev -- --host 0.0.0.0"
 
@@ -18,6 +19,8 @@ services:
     image: node:26.13.1-slim
     container_name: asisten_backend
     working_dir: /app/backend
+    environment:
+      - TZ=Asia/Jakarta
     volumes:
       - ./backend:/app/backend
       - backend_node_modules:/app/backend/node_modules

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createClient } from '@supabase/supabase-js';
 import { callAiProvider, DEFAULT_MODELS, extractJsonObject, resolveAiConfig } from './ai';
-import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt } from './prompts';
+import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt, normalizeDateToTz } from './prompts';
 import type {
   AiDecision,
   Bindings,
@@ -224,8 +224,8 @@ app.post('/api/chat', async (c) => {
         requester: t.requester ?? null,
         source_type: inputMode === 'paste' ? 'wa_paste' : 'chat',
         raw_source_text: userMessage,
-        start_date: t.start_date ?? null,
-        due_date: t.due_date ?? null,
+        start_date: normalizeDateToTz(t.start_date, profile.timezone, '09:00:00'),
+        due_date: normalizeDateToTz(t.due_date, profile.timezone, '23:59:00'),
         notes: t.notes ?? null,
         external_links: Array.isArray(t.external_links)
           ? t.external_links.map((l) => (typeof l === 'string' ? { title: 'Link', url: l } : l))
@@ -262,6 +262,8 @@ app.post('/api/chat', async (c) => {
       const insertPayload = taskList.map(({ id: _ignored, ...rest }) => ({
         ...rest,
         user_id: user.id,
+        start_date: normalizeDateToTz(rest.start_date, profile.timezone, '09:00:00'),
+        due_date: normalizeDateToTz(rest.due_date, profile.timezone, '23:59:00'),
         source_type: inputMode === 'voice' ? 'voice' : inputMode === 'paste' ? 'wa_paste' : 'chat',
         raw_source_text: inputMode === 'paste' ? userMessage : null,
         external_links: Array.isArray(rest.external_links)
@@ -283,8 +285,14 @@ app.post('/api/chat', async (c) => {
           project_or_client: task.project_or_client,
           requester: task.requester,
           notes: task.notes,
-          start_date: task.start_date,
-          due_date: task.due_date,
+          start_date:
+            task.start_date !== undefined
+              ? normalizeDateToTz(task.start_date, profile.timezone, '09:00:00')
+              : undefined,
+          due_date:
+            task.due_date !== undefined
+              ? normalizeDateToTz(task.due_date, profile.timezone, '23:59:00')
+              : undefined,
           external_links: task.external_links
             ? task.external_links.map((l) => (typeof l === 'string' ? { title: 'Link', url: l } : l))
             : undefined

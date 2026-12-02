@@ -234,6 +234,13 @@
                   title="Deadline (WIB)"
                 />
               </div>
+              {#if item.tags && item.tags.length > 0}
+                <div class="preview-tags">
+                  {#each item.tags as tag}
+                    <span>#{tag}</span>
+                  {/each}
+                </div>
+              {/if}
             </div>
           {/each}
         </div>
@@ -627,6 +634,21 @@
     color: var(--text);
     font-size: 11.5px;
     min-width: 0;
+  }
+
+  .preview-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .preview-tags span {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   /* Composer */

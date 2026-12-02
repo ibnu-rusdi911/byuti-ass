@@ -45,6 +45,14 @@
           {#if task.requester}<span class="badge">Dari: {task.requester}</span>{/if}
         </div>
 
+        {#if task.tags && task.tags.length > 0}
+          <div class="detail-tags">
+            {#each task.tags as tag}
+              <span class="detail-tag">#{tag}</span>
+            {/each}
+          </div>
+        {/if}
+
         {#if task.notes}
           <div class="modal-notes">
             <strong>Deskripsi</strong>
@@ -112,7 +120,16 @@
 {/if}
 
 <style>
-  .modal-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .modal-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .detail-tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
   .badge {
     font-size: 10.5px;
     font-weight: 700;

@@ -188,3 +188,9 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Chat Composer Auto-Expand ala WhatsApp (`AssistantHub.svelte`)**:
   - Menambahkan auto-resize pada `textarea` di composer: otomatis membesar dari 1 baris (`36px`) hingga maksimal ~5 baris (`116px`), lalu menampilkan scroll internal apabila teks lebih panjang, dan kembali mengecil ke 1 baris setelah pesan dikirim.
 - **Verifikasi**: `docker exec asisten_frontend npm run check` lulus dengan **0 errors, 0 warnings**.
+
+### [UI Polish — Perapihan Section Tag] — 2026-12-02
+- **Board Tag Filter (`BoardView.svelte`)**: Menjadikan toolbar Board 1 bar terstruktur dengan daftar `#tag` scrollable horizontal (fade mask di tepi kanan), filter `Klien/Proyek` `<select>` dengan custom chevron, dan tombol `Tambah Tugas` setinggi `36px`.
+- **Interactive Tag Chips Editor (`TaskFormModal.svelte`)**: Mengganti input teks koma biasa menjadi editor pill tag interaktif (ketik lalu `Enter`/`,` untuk menambah `#chip`, klik `×` atau `Backspace` untuk hapus, dan otomatis tersimpan saat submit).
+- **Detail & Preview Tags (`TaskDetailModal.svelte`, `AssistantHub.svelte`)**: Menampilkan pill `#tag` secara konsisten di modal detail tugas dan kartu preview Smart Paste.
+- **Verifikasi**: `docker exec asisten_frontend npm run check` lulus (**0 errors, 0 warnings**).

@@ -56,29 +56,34 @@
 
 <section class="board-wrap">
   <div class="board-toolbar">
-    <div class="filters">
-      <button class="filter-chip" class:active={selectedTag === ''} onclick={() => (selectedTag = '')}>
-        Semua Tag
-      </button>
-      {#each availableTags as tag}
-        <button class="filter-chip" class:active={selectedTag === tag} onclick={() => (selectedTag = tag)}>
-          #{tag}
+    <div class="tag-filter-bar" aria-label="Filter tag">
+      <span class="filter-label">Tag</span>
+      <div class="tag-scroll">
+        <button class="filter-chip" class:active={selectedTag === ''} onclick={() => (selectedTag = '')}>
+          Semua
         </button>
-      {/each}
+        {#each availableTags as tag}
+          <button class="filter-chip" class:active={selectedTag === tag} onclick={() => (selectedTag = tag)}>
+            #{tag}
+          </button>
+        {/each}
+      </div>
+    </div>
 
+    <div class="toolbar-actions">
       {#if availableClients.length > 0}
-        <select class="client-select" bind:value={selectedClient}>
+        <select class="client-select" bind:value={selectedClient} aria-label="Filter klien atau proyek">
           <option value="">Semua Klien/Proyek</option>
           {#each availableClients as c}
             <option value={c}>{c}</option>
           {/each}
         </select>
       {/if}
-    </div>
 
-    <button class="pill-btn" onclick={onAddManual}>
-      <Icon name="plus" /> Tambah Tugas
-    </button>
+      <button class="pill-btn toolbar-add" onclick={onAddManual}>
+        <Icon name="plus" /> Tambah Tugas
+      </button>
+    </div>
   </div>
 
   <div class="mobile-col-tabs">
@@ -179,41 +184,98 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
   }
 
-  .filters {
+  .tag-filter-bar {
     display: flex;
     align-items: center;
-    gap: 7px;
-    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
   }
 
+  .filter-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+
+  .tag-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 16px;
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, black calc(100% - 18px), transparent 100%);
+  }
+
+  .tag-scroll::-webkit-scrollbar { display: none; }
+
   .filter-chip {
-    padding: 5px 11px;
+    height: 30px;
+    padding: 0 11px;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--surface-subtle);
     color: var(--text-soft);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
+
+  .filter-chip:hover { background: var(--surface-hover); color: var(--text); }
 
   .filter-chip.active {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent);
-    font-weight: 600;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .client-select {
-    padding: 5px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
+    height: 36px;
+    padding: 0 32px 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 14px;
     color: var(--text);
-    font-size: 12px;
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  .toolbar-add { height: 36px; padding: 0 14px; }
+
+  @media (max-width: 760px) {
+    .board-toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar-actions { justify-content: space-between; }
+    .client-select { flex: 1; }
   }
 
   .mobile-col-tabs { display: none; gap: 8px; }

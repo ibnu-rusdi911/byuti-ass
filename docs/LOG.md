@@ -91,3 +91,12 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `tsc --noEmit -p frontend/tsconfig.json`: **lulus (exit code 0)**.
   - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code 0)**.
   - Catatan: `npm run check` (`svelte-kit sync`) di host macOS masih terhalang karena `frontend/node_modules` saat ini berisi binary native Linux container (`@rolldown/binding-linux-arm64-gnu`), dan Docker daemon belum aktif saat verifikasi. Saat Docker dijalankan (`docker compose up`), named volume baru akan otomatis memisahkan `node_modules` container dari host.
+
+### [Update Runtime & Target Deploy] — 2026-12-02 — Node.js `v26.13.1` LTS & Target Cloudflare
+- **Upgrade Node.js Docker (`docker-compose.yml`)**:
+  - Mengubah base image `frontend` dan `backend` dari `node:22-slim` ke **`node:26.13.1-slim`** (Node.js 26 Active LTS *"Lithium"* yang memuat security patch advisory November 11, 2026: `CVE-2026-123863`, `CVE-2026-123864`, `CVE-2026-126051`, serta patch Oktober 2026 untuk Brotli/DNS/TLS).
+  - Menambahkan `.nvmrc` (`26.13.1`) di root dan `"engines": { "node": ">=26.13.1" }` pada `frontend/package.json` serta `backend/package.json`.
+- **Target Deploy Cloudflare (`frontend/`)**:
+  - Mengganti `@sveltejs/adapter-auto` dengan `@sveltejs/adapter-cloudflare` (`^7.2.10`, versi v7 terbaru yang kompatibel dengan `@sveltejs/kit ^2.63.0`) di `frontend/package.json` dan `frontend/vite.config.ts`.
+  - Menambahkan `wrangler` (`^4.124.0`), script `preview:cf`, dan script `deploy` di `frontend/package.json`.
+  - Membuat `frontend/wrangler.jsonc` (`main: ".svelte-kit/cloudflare/_worker.js"`, `assets.directory: ".svelte-kit/cloudflare"`, `compatibility_flags: ["nodejs_compat"]`).

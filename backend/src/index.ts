@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createClient } from '@supabase/supabase-js';
-import { callAiProvider, DEFAULT_MODELS, extractJsonObject, resolveAiConfig } from './ai';
+import { callAiProvider, DEFAULT_MODELS, extractJsonObject, resolveAiConfig, transcribeAudioWithGemini } from './ai';
 import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt, normalizeDateToTz } from './prompts';
 import type {
   AiDecision,
@@ -9,7 +9,9 @@ import type {
   ChatMessageRow,
   ChatRequestBody,
   ProfileRow,
-  TaskRow
+  TaskRow,
+  TestAiRequestBody,
+  TranscribeRequestBody
 } from './types';
 
 function getErrorMessage(error: unknown): string {
@@ -22,6 +24,33 @@ function getErrorMessage(error: unknown): string {
 
 const app = new Hono<{ Bindings: Bindings }>();
 
+async function authenticateRequest(c: {
+  req: { header: (name: string) => string | undefined };
+  env: Bindings;
+}) {
+  const authHeader = c.req.header('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return { error: 'Missing Bearer token', status: 401 as const };
+  }
+
+  const token = authHeader.slice(7).trim();
+  const byokKey = c.req.header('x-byok-api-key');
+  const supabase = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } }
+  });
+
+  const {
+    data: { user },
+    error: authError
+  } = await supabase.auth.getUser(token);
+
+  if (authError || !user) {
+    return { error: 'Unauthorized', status: 401 as const };
+  }
+
+  return { supabase, user, byokKey };
+}
+
 app.use(
   '/*',
   cors({
@@ -33,26 +62,11 @@ app.use(
 
 app.post('/api/chat', async (c) => {
   try {
-    const authHeader = c.req.header('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return c.json({ success: false, reply: 'Sesi login tidak valid.', error: 'Missing Bearer token' }, 401);
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, reply: 'Sesi login tidak valid.', error: auth.error }, auth.status);
     }
-
-    const token = authHeader.slice(7).trim();
-    const byokKey = c.req.header('x-byok-api-key');
-
-    const supabase = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: `Bearer ${token}` } }
-    });
-
-    const {
-      data: { user },
-      error: authError
-    } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      return c.json({ success: false, reply: 'Sesi berakhir. Silakan login ulang.', error: 'Unauthorized' }, 401);
-    }
+    const { supabase, user, byokKey } = auth;
 
     const body = await c.req.json<ChatRequestBody>();
     const mode = body.mode || 'chat';
@@ -400,6 +414,76 @@ app.get('/api/ping', async (c) => {
       },
       500
     );
+  }
+});
+
+// Endpoint Tes Koneksi API Key (BYOK / Hosted) untuk Gemini, OpenAI, Claude
+app.post('/api/test-ai', async (c) => {
+  try {
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, error: auth.error }, auth.status);
+    }
+
+    const body = await c.req.json<TestAiRequestBody>();
+    const resolved = resolveAiConfig(
+      body.ai_provider,
+      body.preferred_model,
+      auth.byokKey,
+      c.env.GEMINI_API_KEY
+    );
+
+    const reply = await callAiProvider({
+      ...resolved,
+      systemInstruction: 'Jawab sangat singkat.',
+      userContent: 'Balas hanya dengan satu kata: OK',
+      jsonMode: false
+    });
+
+    return c.json({
+      success: true,
+      provider: resolved.provider,
+      model: resolved.model,
+      usingByok: resolved.usingByok,
+      reply: reply.trim().slice(0, 40)
+    });
+  } catch (error: unknown) {
+    return c.json({ success: false, error: getErrorMessage(error) }, 400);
+  }
+});
+
+// Endpoint Fallback Transkripsi Audio (MediaRecorder -> Gemini Multimodal)
+app.post('/api/transcribe', async (c) => {
+  try {
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, error: auth.error }, auth.status);
+    }
+
+    const body = await c.req.json<TranscribeRequestBody>();
+    if (!body.audio_base64) {
+      return c.json({ success: false, error: 'Data audio kosong.' }, 400);
+    }
+
+    const geminiKey =
+      (body.ai_provider === 'gemini' && auth.byokKey?.trim()) || c.env.GEMINI_API_KEY?.trim();
+
+    if (!geminiKey) {
+      return c.json(
+        { success: false, error: 'Gemini API key tidak tersedia untuk transkripsi audio.' },
+        400
+      );
+    }
+
+    const transcript = await transcribeAudioWithGemini({
+      apiKey: geminiKey,
+      base64Audio: body.audio_base64,
+      mimeType: body.mime_type || 'audio/webm'
+    });
+
+    return c.json({ success: true, transcript });
+  } catch (error: unknown) {
+    return c.json({ success: false, error: getErrorMessage(error) }, 500);
   }
 });
 

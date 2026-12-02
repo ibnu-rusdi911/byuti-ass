@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { fromTzDateTimeInput, toTzDateTimeInput } from '$lib/utils/datetime';
+  import { fromTzDateTimeInput, getTzOffset, toTzDateTimeInput } from '$lib/utils/datetime';
   import Icon from '$lib/components/Icon.svelte';
   import SkeletonWorkspace from '$lib/components/SkeletonWorkspace.svelte';
   import AssistantHub from '$lib/components/AssistantHub.svelte';
@@ -94,7 +94,10 @@
   let deleteBeforeDate = $state<string>('');
 
   let isListening = $state<boolean>(false);
+  let isTranscribing = $state<boolean>(false);
   let recognition: any;
+  let mediaRecorder: MediaRecorder | null = null;
+  let audioChunks: BlobPart[] = [];
 
   let toasts = $state<ToastMsg[]>([]);
   let confirmState = $state<ConfirmState>({
@@ -478,6 +481,76 @@
     updateTaskStatusOptimistic(task, 'archived', 'Diarsipkan');
   }
 
+  async function postponeTomorrow(task: Task) {
+    if (!task.id) return;
+    const tz = profile.timezone || 'Asia/Jakarta';
+    const prevDueDate = task.due_date ?? null;
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const tomorrowYmd = toTzDateTimeInput(tomorrow.toISOString(), tz).slice(0, 10);
+    const timePart = prevDueDate ? toTzDateTimeInput(prevDueDate, tz).slice(11, 16) : '17:00';
+    const nextDueDate = `${tomorrowYmd}T${timePart}:00${getTzOffset(tz)}`;
+
+    task.due_date = nextDueDate;
+    tasks = [...tasks];
+
+    const res = await fetch('/api/tasks', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: task.id, payload: { due_date: nextDueDate } })
+    });
+    const { error } = await res.json();
+
+    if (error) {
+      task.due_date = prevDueDate;
+      tasks = [...tasks];
+      showToast('⚠️ Gagal mengundur deadline.', 'error');
+      return;
+    }
+
+    await fetchTasks();
+    showToast(`Diundur ke besok: "${task.title}"`, 'success', {
+      label: 'Undo',
+      action: async () => {
+        await fetch('/api/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: task.id, payload: { due_date: prevDueDate } })
+        });
+        await fetchTasks();
+      }
+    });
+  }
+
+  async function testAiConnection(params: {
+    ai_provider: UserProfile['ai_provider'];
+    preferred_model: string;
+    apiKey: string;
+  }): Promise<{ ok: boolean; message: string }> {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (params.apiKey.trim()) headers['x-byok-api-key'] = params.apiKey.trim();
+
+      const res = await fetch('/api/test-ai', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ai_provider: params.ai_provider,
+          preferred_model: params.preferred_model
+        })
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        return {
+          ok: true,
+          message: `✅ Terhubung ke ${String(result.provider).toUpperCase()} (${result.model}) ${result.usingByok ? 'via BYOK' : 'via Hosted'}`
+        };
+      }
+      return { ok: false, message: `❌ ${result.error || 'Koneksi AI gagal.'}` };
+    } catch {
+      return { ok: false, message: '❌ Gagal menghubungi server AI.' };
+    }
+  }
+
   async function hardDelete(task: Task, event: Event | null = null) {
     if (event) event.stopPropagation();
     const ok = await askConfirm(`Hapus permanen tugas "${task.title}"? Data akan lenyap selamanya.`);
@@ -663,17 +736,95 @@
     showToast('✨ Data berhasil diexport ke CSV!', 'success');
   }
 
-  function toggleVoiceInput() {
-    if (!recognition) {
-      showToast('⚠️ Browser ini belum mendukung voice input. Gunakan Chrome/Edge.', 'error');
+  function blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUrl = String(reader.result || '');
+        resolve(dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl);
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca rekaman audio.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function toggleMediaRecorderFallback() {
+    if (isListening && mediaRecorder) {
+      mediaRecorder.stop();
       return;
     }
-    if (isListening) {
-      recognition.stop();
-    } else {
-      inputMessage = '';
-      recognition.start();
+
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast('⚠️ Perangkat/browser tidak mendukung perekam suara.', 'error');
+      return;
     }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+          ? 'audio/mp4'
+          : '';
+      audioChunks = [];
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunks.push(ev.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        isListening = false;
+        stream.getTracks().forEach((t) => t.stop());
+
+        const blob = new Blob(audioChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
+        if (blob.size === 0) return;
+
+        isTranscribing = true;
+        try {
+          const base64 = await blobToBase64(blob);
+          const res = await fetch('/api/transcribe', {
+            method: 'POST',
+            headers: buildAiHeaders(),
+            body: JSON.stringify({
+              audio_base64: base64,
+              mime_type: blob.type || 'audio/webm',
+              ai_provider: profile.ai_provider
+            })
+          });
+          const result = await res.json();
+          if (result.success && result.transcript) {
+            inputMessage = inputMessage ? `${inputMessage} ${result.transcript}` : result.transcript;
+          } else {
+            showToast(`⚠️ ${result.error || 'Gagal mentranskrip suara.'}`, 'error');
+          }
+        } catch {
+          showToast('⚠️ Gagal mengirim audio ke server.', 'error');
+        } finally {
+          isTranscribing = false;
+        }
+      };
+
+      mediaRecorder.start();
+      isListening = true;
+    } catch {
+      isListening = false;
+      showToast('⚠️ Izin mikrofon ditolak atau tidak tersedia.', 'error');
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (recognition) {
+      if (isListening) {
+        recognition.stop();
+      } else {
+        inputMessage = '';
+        recognition.start();
+      }
+      return;
+    }
+
+    toggleMediaRecorderFallback();
   }
 
   function handleGlobalKeydown(e: KeyboardEvent) {
@@ -843,6 +994,7 @@
           bind:pasteMode
           {isLoading}
           {isListening}
+          {isTranscribing}
           {serverStatus}
           {serverMessage}
           bind:pendingPreview
@@ -858,6 +1010,8 @@
           {tasks}
           onSelectTask={openTaskModal}
           onMarkDone={(task) => updateTaskStatusOptimistic(task, 'done', 'Selesai')}
+          onSetDoing={(task) => updateTaskStatusOptimistic(task, 'doing', 'Mulai dikerjakan')}
+          onPostponeTomorrow={postponeTomorrow}
           onAddManual={openAddForm}
         />
       </div>
@@ -925,6 +1079,7 @@
   bind:byokKeys
   onSaveProfile={saveProfile}
   onTestBriefing={triggerBriefing}
+  onTestAiConnection={testAiConnection}
 />
 
 <ConfirmToast {confirmState} {toasts} onDismissToast={dismissToast} />

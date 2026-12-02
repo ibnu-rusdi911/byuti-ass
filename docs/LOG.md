@@ -199,3 +199,22 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - Menambahkan sistem tooltip instan berbasis CSS (`[data-tooltip]` & `[data-tooltip-pos]`) di `frontend/src/app.css` yang otomatis menyesuaikan tema Light/Dark serta menonaktifkan hover tooltip di perangkat sentuh (`@media (hover: none)`).
 - Menerapkan `data-tooltip` dan `aria-label` pada seluruh tombol ikon di `+page.svelte`, `AssistantHub.svelte`, `UrgencyRadar.svelte`, `TaskCard.svelte`, `TaskFormModal.svelte`, `TaskDetailModal.svelte`, `SettingsModal.svelte`, `ReportGeneratorModal.svelte`, `StorageDrawer.svelte`, dan `NotificationsDrawer.svelte`.
 - **Verifikasi**: `docker exec asisten_frontend npm run check` lulus (**0 errors, 0 warnings**).
+
+### [Fase A — Hardening, Test BYOK, Fallback Voice, Triase Radar & Unit Tests] — 2026-12-02
+- **Test Koneksi API Key (`/api/test-ai` + `SettingsModal.svelte`)**:
+  - Menambahkan endpoint `POST /api/test-ai` di `backend/src/index.ts` dan BFF proxy `frontend/src/routes/api/test-ai/+server.ts` (menggunakan helper bersama `frontend/src/lib/server/workerProxy.ts`).
+  - Menambahkan tombol **Test Koneksi** di `SettingsModal.svelte` untuk menguji koneksi Gemini / OpenAI / Claude (BYOK maupun hosted fallback) secara langsung.
+- **Fallback Voice Input untuk Semua Browser (`/api/transcribe` + `MediaRecorder`)**:
+  - Menambahkan `transcribeAudioWithGemini()` di `backend/src/ai.ts` dan endpoint `POST /api/transcribe` di `backend/src/index.ts` serta BFF proxy `frontend/src/routes/api/transcribe/+server.ts`.
+  - Di `frontend/src/routes/+page.svelte` & `AssistantHub.svelte`, apabila `SpeechRecognition` bawaan browser tidak tersedia (misal iOS Safari/Firefox), tombol mic otomatis merekam audio lewat `MediaRecorder` dan mengirimkannya ke `/api/transcribe`.
+- **Aksi Cepat Triase Radar (`UrgencyRadar.svelte`)**:
+  - Menambahkan tombol aksi cepat **`Doing`** (`onSetDoing`) dan **`Undur ke besok`** (`onPostponeTomorrow` di WIB dengan **Toast Undo**) di `UrgencyRadar.svelte`.
+- **Automated Tests (`vitest`)**:
+  - Memasang `vitest` (`^5.1.2`) di `frontend/` dan `backend/`, menambahkan `frontend/vitest.config.ts`, serta menulis 4 test suite (`backend/src/ai.test.ts`, `backend/src/prompts.test.ts`, `frontend/src/lib/utils/datetime.test.ts`, `frontend/src/lib/utils/markdown.test.ts`).
+- **Hasil Verifikasi Akhir**:
+  - `docker exec asisten_backend npm test`: **2 files, 10 tests passed**.
+  - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - Smoke test HTTP (`http://localhost:5174`): `POST /api/test-ai` unauthenticated → `401`, `POST /api/transcribe` unauthenticated → `401`, `GET /api/ping` → `200`.

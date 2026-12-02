@@ -7,16 +7,24 @@
     profile = $bindable(),
     byokKeys = $bindable(),
     onSaveProfile,
-    onTestBriefing
+    onTestBriefing,
+    onTestAiConnection
   }: {
     open: boolean;
     profile: UserProfile;
     byokKeys: ByokKeys;
     onSaveProfile: () => Promise<void>;
     onTestBriefing: (type: BriefingType) => void;
+    onTestAiConnection: (params: {
+      ai_provider: AiProvider;
+      preferred_model: string;
+      apiKey: string;
+    }) => Promise<{ ok: boolean; message: string }>;
   } = $props();
 
   let isSaving = $state(false);
+  let isTestingAi = $state(false);
+  let testResult = $state<{ ok: boolean; message: string } | null>(null);
 
   const MODEL_PRESETS: Record<AiProvider, string[]> = {
     gemini: ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'],
@@ -27,6 +35,18 @@
   function handleProviderChange(newProvider: AiProvider) {
     profile.ai_provider = newProvider;
     profile.preferred_model = MODEL_PRESETS[newProvider][0];
+    testResult = null;
+  }
+
+  async function runAiTest() {
+    isTestingAi = true;
+    testResult = null;
+    testResult = await onTestAiConnection({
+      ai_provider: profile.ai_provider,
+      preferred_model: profile.preferred_model,
+      apiKey: byokKeys[profile.ai_provider] || ''
+    });
+    isTestingAi = false;
   }
 
   async function saveAndClose() {
@@ -136,17 +156,33 @@
             </label>
           </div>
 
-          <label style="margin-top: 10px;">
-            API Key {profile.ai_provider.toUpperCase()} (Disimpan lokal di browser ini)
-            <input
-              type="password"
-              bind:value={byokKeys[profile.ai_provider]}
-              placeholder={profile.ai_provider === 'gemini'
-                ? 'Kosongkan jika ingin memakai kuota Gemini bawaan server'
-                : `Masukkan API Key ${profile.ai_provider.toUpperCase()} Anda`}
-              autocomplete="off"
-            />
-          </label>
+          <div class="byok-row">
+            <label class="byok-input-label">
+              API Key {profile.ai_provider.toUpperCase()} (Disimpan lokal di browser ini)
+              <input
+                type="password"
+                bind:value={byokKeys[profile.ai_provider]}
+                oninput={() => (testResult = null)}
+                placeholder={profile.ai_provider === 'gemini'
+                  ? 'Kosongkan jika ingin memakai kuota Gemini bawaan server'
+                  : `Masukkan API Key ${profile.ai_provider.toUpperCase()} Anda`}
+                autocomplete="off"
+              />
+            </label>
+            <button
+              type="button"
+              class="pill-btn outline test-key-btn"
+              onclick={runAiTest}
+              disabled={isTestingAi}
+            >
+              {isTestingAi ? 'Mengetes...' : 'Test Koneksi'}
+            </button>
+          </div>
+          {#if testResult}
+            <div class="test-status" class:ok={testResult.ok} class:err={!testResult.ok}>
+              {testResult.message}
+            </div>
+          {/if}
           <p class="hint">
             *Preferensi & kepribadian asisten tersinkron ke akun Google Anda. API Key BYOK hanya disimpan di browser perangkat ini dan tidak pernah dicatat ke database atau log server.
           </p>
@@ -204,5 +240,30 @@
   .briefing-tests button {
     flex: 1;
     min-width: 110px;
+  }
+
+  .byok-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-top: 12px;
+  }
+
+  .byok-input-label { min-width: 0; }
+  .test-key-btn { height: 40px; white-space: nowrap; }
+
+  .test-status {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .test-status.ok { background: var(--success-soft); color: var(--success); }
+  .test-status.err { background: var(--danger-soft); color: var(--danger); }
+
+  @media (max-width: 540px) {
+    .byok-row { grid-template-columns: 1fr; }
   }
 </style>

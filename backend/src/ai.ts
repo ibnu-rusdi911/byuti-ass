@@ -54,22 +54,27 @@ export async function callAiProvider(params: {
   apiKey: string;
   systemInstruction: string;
   userContent: string;
+  jsonMode?: boolean;
 }): Promise<string> {
-  const { provider, model, apiKey, systemInstruction, userContent } = params;
+  const { provider, model, apiKey, systemInstruction, userContent, jsonMode = true } = params;
 
   if (provider === 'gemini') {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const body: Record<string, unknown> = {
+      system_instruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ parts: [{ text: userContent }] }]
+    };
+    if (jsonMode) {
+      body.generationConfig = { response_mime_type: 'application/json' };
+    }
+
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey
       },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ parts: [{ text: userContent }] }],
-        generationConfig: { response_mime_type: 'application/json' }
-      })
+      body: JSON.stringify(body)
     });
 
     const data = (await res.json()) as {
@@ -85,20 +90,24 @@ export async function callAiProvider(params: {
   }
 
   if (provider === 'openai') {
+    const payload: Record<string, unknown> = {
+      model,
+      messages: [
+        { role: 'system', content: systemInstruction },
+        { role: 'user', content: userContent }
+      ]
+    };
+    if (jsonMode) {
+      payload.response_format = { type: 'json_object' };
+    }
+
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`
       },
-      body: JSON.stringify({
-        model,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: userContent }
-        ]
-      })
+      body: JSON.stringify(payload)
     });
 
     const data = (await res.json()) as {
@@ -139,6 +148,52 @@ export async function callAiProvider(params: {
     throw new Error(`Claude error: ${data.error?.message || `HTTP ${res.status}`}`);
   }
   return text;
+}
+
+export async function transcribeAudioWithGemini(params: {
+  apiKey: string;
+  model?: string;
+  base64Audio: string;
+  mimeType: string;
+}): Promise<string> {
+  const model = params.model || DEFAULT_MODELS.gemini;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': params.apiKey
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            {
+              text: 'Transkrip rekaman suara berbahasa Indonesia (atau campuran Inggris) ini secara akurat menjadi teks biasa saja tanpa pembuka, penjelasan, atau tanda kutip.'
+            },
+            {
+              inlineData: {
+                mimeType: params.mimeType || 'audio/webm',
+                data: params.base64Audio
+              }
+            }
+          ]
+        }
+      ]
+    })
+  });
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    error?: { message?: string };
+  };
+
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!res.ok || !text) {
+    throw new Error(`Transkripsi audio gagal: ${data.error?.message || `HTTP ${res.status}`}`);
+  }
+  return text.trim();
 }
 
 export function extractJsonObject<T>(rawText: string): T {

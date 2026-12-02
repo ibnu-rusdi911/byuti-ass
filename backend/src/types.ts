@@ -64,6 +64,17 @@ export interface ChatRequestBody {
   };
 }
 
+export interface TestAiRequestBody {
+  ai_provider?: AiProvider;
+  preferred_model?: string;
+}
+
+export interface TranscribeRequestBody {
+  audio_base64: string;
+  mime_type?: string;
+  ai_provider?: AiProvider;
+}
+
 export interface AiTaskInput {
   id?: string;
   title?: string;

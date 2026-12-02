@@ -14,6 +14,7 @@
     pasteMode = $bindable(),
     isLoading,
     isListening,
+    isTranscribing = false,
     serverStatus,
     serverMessage,
     pendingPreview = $bindable(),
@@ -32,6 +33,7 @@
     pasteMode: boolean;
     isLoading: boolean;
     isListening: boolean;
+    isTranscribing?: boolean;
     serverStatus: ServerStatus;
     serverMessage: string;
     pendingPreview: ExtractedTaskPreview[];
@@ -282,11 +284,16 @@
       <button
         class="composer-icon-btn"
         class:listening={isListening}
+        class:transcribing={isTranscribing}
         onclick={onToggleVoice}
-        data-tooltip={isListening ? 'Hentikan rekaman' : 'Input suara (id-ID)'}
+        data-tooltip={isTranscribing
+          ? 'Mentranskrip suara...'
+          : isListening
+            ? 'Hentikan rekaman'
+            : 'Input suara (id-ID)'}
         data-tooltip-pos="top-start"
         aria-label="Input suara"
-        disabled={isLoading}
+        disabled={isLoading || isTranscribing}
       >
         <Icon name="mic" />
       </button>
@@ -754,6 +761,11 @@
     background: var(--danger-soft);
     color: var(--danger);
     border-color: var(--danger);
+  }
+  .composer-icon-btn.transcribing {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border-color: var(--warning);
   }
 
   .send-btn {

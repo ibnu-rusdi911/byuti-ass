@@ -6,6 +6,7 @@
 	},
 	"scripts": {
 		"dev": "wrangler dev",
+		"test": "vitest run",
 		"deploy": "wrangler deploy --minify",
 		"cf-typegen": "wrangler types --env-interface CloudflareBindings"
 	},
@@ -14,6 +15,7 @@
 		"hono": "^4.13.3"
 	},
 	"devDependencies": {
+		"vitest": "^5.1.2",
 		"wrangler": "^4.124.0"
 	}
 }

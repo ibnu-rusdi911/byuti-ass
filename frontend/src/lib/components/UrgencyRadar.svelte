@@ -7,11 +7,15 @@
     tasks,
     onSelectTask,
     onMarkDone,
+    onSetDoing,
+    onPostponeTomorrow,
     onAddManual
   }: {
     tasks: Task[];
     onSelectTask: (task: Task) => void;
     onMarkDone: (task: Task) => void;
+    onSetDoing: (task: Task) => void;
+    onPostponeTomorrow: (task: Task) => void;
     onAddManual: () => void;
   } = $props();
 
@@ -106,7 +110,29 @@
                 {#if task.project_or_client}· {task.project_or_client}{/if}
               </span>
             </button>
-            <span class="prio-tag {task.priority}">{task.priority}</span>
+            <div class="radar-item-actions">
+              {#if task.status !== 'doing'}
+                <button
+                  class="triage-btn"
+                  onclick={() => onSetDoing(task)}
+                  data-tooltip="Mulai kerjakan (Doing)"
+                  data-tooltip-pos="top"
+                  aria-label="Mulai kerjakan"
+                >
+                  <Icon name="rocket" />
+                </button>
+              {/if}
+              <button
+                class="triage-btn"
+                onclick={() => onPostponeTomorrow(task)}
+                data-tooltip="Undur ke besok"
+                data-tooltip-pos="top-end"
+                aria-label="Undur deadline ke besok"
+              >
+                <Icon name="clock" />
+              </button>
+              <span class="prio-tag {task.priority}">{task.priority}</span>
+            </div>
           </div>
         {/each}
       {/if}
@@ -139,7 +165,29 @@
                 {#if task.requester}· dari {task.requester}{/if}
               </span>
             </button>
-            <span class="prio-tag {task.priority}">{task.priority}</span>
+            <div class="radar-item-actions">
+              {#if task.status !== 'doing'}
+                <button
+                  class="triage-btn"
+                  onclick={() => onSetDoing(task)}
+                  data-tooltip="Mulai kerjakan (Doing)"
+                  data-tooltip-pos="top"
+                  aria-label="Mulai kerjakan"
+                >
+                  <Icon name="rocket" />
+                </button>
+              {/if}
+              <button
+                class="triage-btn"
+                onclick={() => onPostponeTomorrow(task)}
+                data-tooltip="Undur ke besok"
+                data-tooltip-pos="top-end"
+                aria-label="Undur deadline ke besok"
+              >
+                <Icon name="clock" />
+              </button>
+              <span class="prio-tag {task.priority}">{task.priority}</span>
+            </div>
           </div>
         {/each}
       {/if}
@@ -172,7 +220,20 @@
                 {#if task.project_or_client}· {task.project_or_client}{/if}
               </span>
             </button>
-            <span class="prio-tag {task.priority}">{task.priority}</span>
+            <div class="radar-item-actions">
+              {#if task.status !== 'doing'}
+                <button
+                  class="triage-btn"
+                  onclick={() => onSetDoing(task)}
+                  data-tooltip="Mulai kerjakan (Doing)"
+                  data-tooltip-pos="top-end"
+                  aria-label="Mulai kerjakan"
+                >
+                  <Icon name="rocket" />
+                </button>
+              {/if}
+              <span class="prio-tag {task.priority}">{task.priority}</span>
+            </div>
           </div>
         {/each}
       {/if}
@@ -349,6 +410,30 @@
     font-size: 11.5px;
     color: var(--text-faint);
   }
+
+  .radar-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .triage-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .triage-btn :global(svg) { width: 12px; height: 12px; }
+  .triage-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
   .prio-tag {
     font-size: 10px;

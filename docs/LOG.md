@@ -100,3 +100,13 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Mengganti `@sveltejs/adapter-auto` dengan `@sveltejs/adapter-cloudflare` (`^7.2.10`, versi v7 terbaru yang kompatibel dengan `@sveltejs/kit ^2.63.0`) di `frontend/package.json` dan `frontend/vite.config.ts`.
   - Menambahkan `wrangler` (`^4.124.0`), script `preview:cf`, dan script `deploy` di `frontend/package.json`.
   - Membuat `frontend/wrangler.jsonc` (`main: ".svelte-kit/cloudflare/_worker.js"`, `assets.directory: ".svelte-kit/cloudflare"`, `compatibility_flags: ["nodejs_compat"]`).
+
+### [Perbaikan Docker & Uji Jalan] — 2026-12-02 — Fix `ca-certificates` Miniflare Frontend & Test Live
+- **Penyebab Error `No CA certificates were loaded from the system`**:
+  - Setelah `frontend/` beralih ke `@sveltejs/adapter-cloudflare`, `vite dev` menjalankan runtime Cloudflare `workerd`/Miniflare di dalam container `asisten_frontend`. Base image `node:26.13.1-slim` belum menyertakan `ca-certificates` (baru terpasang di service `backend`).
+- **Perbaikan di `docker-compose.yml`**:
+  - Menambahkan `apt-get update && apt-get install -y --no-install-recommends ca-certificates` pada `command` service `frontend` (serta mempertahankan perubahan port host `"5174:5173"`).
+- **Hasil Uji Live di Container (`asisten_frontend` & `asisten_backend`)**:
+  - `GET http://localhost:5174/`: **HTTP 200** (Miniflare/`workerd` berjalan bersih tanpa error TLS).
+  - `GET http://localhost:5174/api/ping`: **HTTP 200** — `{"status":"online","message":"Hono dan Gemini AI berhasil terhubung dengan sempurna!","ai_test_response":"OK"}`.
+  - `docker exec asisten_frontend npm run check` (`svelte-kit sync && svelte-check`): **0 errors, 0 warnings**.

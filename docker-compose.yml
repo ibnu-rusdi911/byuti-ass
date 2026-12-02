@@ -7,12 +7,12 @@ services:
       - ./frontend:/app/frontend
       - frontend_node_modules:/app/frontend/node_modules
     ports:
-      - "5173:5173"
+      - "5174:5173"
     env_file:
       - ./frontend/.env
     environment:
       - HONO_API_URL=http://asisten_backend:8787
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    command: sh -c "apt-get update && apt-get install -y --no-install-recommends ca-certificates && npm install && npm run dev -- --host 0.0.0.0"
 
   backend:
     image: node:26.13.1-slim

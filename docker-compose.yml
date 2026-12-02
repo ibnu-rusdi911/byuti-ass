@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   frontend:
     image: node:22-slim
@@ -7,14 +5,13 @@ services:
     working_dir: /app/frontend
     volumes:
       - ./frontend:/app/frontend
+      - frontend_node_modules:/app/frontend/node_modules
     ports:
-      - "5173:5173" # Port default Svelte/Vite
+      - "5173:5173"
+    env_file:
+      - ./frontend/.env
     environment:
-      - VITE_API_URL=http://localhost:8787
-      - SUPABASE_URL=https://qgepjqsvuqicxxplcmsr.supabase.co
-      - SUPABASE_KEY=sb_publishable_t0hDFFi8qDXe1IZ5jnWhOA_9w9CMdJE
       - HONO_API_URL=http://asisten_backend:8787
-    # Jalankan Vite dan ekspos ke luar container (--host)
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
 
   backend:
@@ -23,11 +20,11 @@ services:
     working_dir: /app/backend
     volumes:
       - ./backend:/app/backend
+      - backend_node_modules:/app/backend/node_modules
     ports:
-      - "8787:8787" # Port default Wrangler (Cloudflare)
-    # environment:
-    #   - SUPABASE_URL=https://qgepjqsvuqicxxplcmsr.supabase.co
-    #   - SUPABASE_KEY=sb_publishable_t0hDFFi8qDXe1IZ5jnWhOA_9w9CMdJE
-    #   - HONO_API_URL=http://localhost:8787
-    # Jalankan Wrangler dan ekspos ke luar container (--ip)
+      - "8787:8787"
     command: sh -c "apt-get update && apt-get install -y ca-certificates && npm install && npx wrangler dev --ip 0.0.0.0"
+
+volumes:
+  frontend_node_modules:
+  backend_node_modules:

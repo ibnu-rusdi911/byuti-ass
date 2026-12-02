@@ -52,3 +52,42 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - Membuat folder `docs/` dan file `docs/LOG.md`.
 - Membuat `.gitignore` di root proyek agar file sensitif (`.env`, `.dev.vars`) dan direktori build/cache (`.wrangler`, `.svelte-kit`, `node_modules`) tidak ikut terlacak Git.
 - Menjalankan `git init` di root proyek sebagai baseline sebelum pembersihan file.
+
+### [Tahap 2] — 2026-12-02 — Pembersihan File Duplikat & Boilerplate
+- Menghapus file eksperimen usang di `frontend/src/routes/`: `+page.svelte.default`, `+page.svelte.glass-style`, dan `+page.svelte.studio-ops`.
+- Menghapus route setengah jadi `frontend/src/routes/(app)/dashboard/+page.svelte` (duplikat versi lama) dan `frontend/src/routes/(auth)/login/+page.svelte` (kosong).
+- Menghapus template bawaan Cloudflare `backend/public/index.html` serta konfigurasi `assets` pada `backend/wrangler.jsonc`.
+
+### [Tahap 3] — 2026-12-02 — Perapihan Environment, Docker & Uji Koneksi Layanan
+- **Hasil Ping Layanan Eksternal**:
+  - **Gemini AI (`gemini-3.5-flash-lite`)**: **ONLINE** (`HTTP 200`, merespons `'OK'`). API key masih aktif.
+  - **Supabase (`tasks` REST endpoint)**: **UNREACHABLE** (`URLError: nodename nor servname provided, or not known`). Hostname project Supabase sudah tidak aktif/terhapus; pengujian DB live dilewati agar user dapat memperbarui URL & key secara manual di `.env` dan `.dev.vars`.
+- Menambahkan fallback `PUBLIC_SUPABASE_URL` / `PUBLIC_SUPABASE_ANON_KEY` di `frontend/src/lib/server/supabase.ts` dan menambahkan `SUPABASE_URL` / `SUPABASE_KEY` ke `frontend/.env`.
+- Mengubah `frontend/src/routes/api/chat/+server.ts` dan `frontend/src/routes/api/ping/+server.ts` dari `$env/static/private` ke `$env/dynamic/private` agar `HONO_API_URL` dapat dioverride saat runtime Docker.
+- Memperbarui `docker-compose.yml`: menghapus hardcoded Supabase credentials, menggunakan `env_file: ./frontend/.env`, serta menambahkan named volumes `frontend_node_modules` & `backend_node_modules` agar binary native container Linux tidak bentrok dengan host macOS.
+- Menambahkan template `frontend/.env.example` dan `backend/.dev.vars.example`.
+
+### [Tahap 4] — 2026-12-02 — Perbaikan TypeScript & Bug Backend
+- Memperbarui `backend/tsconfig.json`: menambahkan `"DOM"` ke `lib` dan `"include": ["src/**/*.ts"]` agar API runtime Workers (`fetch`, `console`) dikenali TypeScript.
+- Memperbaiki `backend/src/index.ts`:
+  - Menambahkan interface `ChatRequestBody`, `AiTaskInput`, `AiDecision`, dan `GeminiResponse` serta helper `getErrorMessage(error: unknown)`.
+  - Menghilangkan seluruh 6 error TypeScript (`tsc --noEmit -p backend/tsconfig.json` lulus dengan exit code `0`).
+  - Memperbaiki query update/delete agar memprioritaskan `id` task (dengan fallback `.ilike('title', ...)` jika `id` kosong) dan mengabaikan `id` saat `create`.
+  - Menyelaraskan prompt Gemini: menambahkan `"delete"` ke pilihan `action`, meminta `id` dari konteks untuk update/delete, dan menyeragamkan format ISO 8601 `+07:00`.
+
+### [Tahap 5] — 2026-12-02 — Refactor Komponen Frontend, Bugfix & Verifikasi
+- Memecah file monolitik `frontend/src/routes/+page.svelte` (~1.936 baris) menjadi struktur modular:
+  - `frontend/src/lib/types.ts`: Definisi interface (`Task`, `TaskFormState`, `TaskLog`, `ChatMessage`, `NotificationItem`, `UserSettings`, `ToastMsg`, `ConfirmState`, `ServerStatus`).
+  - `frontend/src/lib/utils/markdown.ts`: Helper `renderMarkdown()` sinkron menggunakan `marked.parse(..., { async: false })`.
+  - `frontend/src/app.css`: Global CSS variables, gradient latar, shared modal/drawer/button/form styles (diimport via `frontend/src/routes/+layout.svelte`).
+  - `frontend/src/lib/components/`: `Icon.svelte`, `TaskCard.svelte`, `ChatDock.svelte`, `TaskDetailModal.svelte`, `TaskFormModal.svelte`, `StorageDrawer.svelte`, `NotificationsDrawer.svelte`, `SettingsModal.svelte`, `ConfirmToast.svelte`.
+- Perbaikan bug di `frontend/src/routes/+page.svelte`:
+  - Menyatukan 3 blok `onMount` menjadi 1 agar `GET /api/tasks` tidak dipanggil 3 kali saat awal buka.
+  - Menyertakan `id` task dalam `buildTaskContext()` untuk AI chat dan auto-briefing.
+  - Menyeragamkan pembacaan tanggal mulai (`task.start_date || task.start_time`) di `TaskCard.svelte`, `TaskDetailModal.svelte`, form edit, dan export CSV.
+  - Menghapus referensi `/favicon.png` yang tidak ada dan menyisakan `/favicon.svg`.
+- **Hasil Verifikasi**:
+  - `svelte/compiler` (strict `runes: true`) pada seluruh 11 file `.svelte`: **0 error, 0 warning**.
+  - `tsc --noEmit -p frontend/tsconfig.json`: **lulus (exit code 0)**.
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code 0)**.
+  - Catatan: `npm run check` (`svelte-kit sync`) di host macOS masih terhalang karena `frontend/node_modules` saat ini berisi binary native Linux container (`@rolldown/binding-linux-arm64-gnu`), dan Docker daemon belum aktif saat verifikasi. Saat Docker dijalankan (`docker compose up`), named volume baru akan otomatis memisahkan `node_modules` container dari host.

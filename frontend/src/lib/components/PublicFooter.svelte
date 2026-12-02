@@ -20,52 +20,75 @@
         <a href="/login">Masuk</a>
       </div>
       <div>
-        <h4>Legal & Privasi</h4>
+        <h4>Legal &amp; Privasi</h4>
         <a href="/privacy">Kebijakan Privasi</a>
         <a href="/terms">Ketentuan Layanan</a>
         <a href="/sitemap.xml">Sitemap</a>
+      </div>
+      <div>
+        <h4>Dukungan</h4>
+        <a
+          href="https://sociabuzz.com/cangrowthdev/tribe"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="support-link"
+        >
+          Support Developer ↗
+        </a>
+        <span class="support-note">Bantu pengembangan Hava tetap berjalan.</span>
       </div>
     </div>
   </div>
 
   <div class="footer-bottom">
     <span>© {new Date().getFullYear()} Hava Assistant. Dibuat untuk kerja mandiri yang lebih satset.</span>
+    <a
+      href="https://sociabuzz.com/cangrowthdev/tribe"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="support-pill"
+    >
+      ☕ Dukung via SociaBuzz
+    </a>
   </div>
 </footer>
 
 <style>
   .pub-footer {
-    border-top: 1px solid var(--border);
+    border-block-start: 1px solid var(--border);
     background: var(--surface);
-    margin-top: 64px;
+    margin-block-start: 32px;
   }
 
   .pub-footer-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 40px 24px 28px;
+    max-inline-size: 1180px;
+    margin-inline: auto;
+    padding: 32px 24px 24px;
     display: flex;
     justify-content: space-between;
-    gap: 32px;
+    gap: 28px;
     flex-wrap: wrap;
   }
 
-  .footer-brand { max-width: 340px; }
+  .footer-brand {
+    max-inline-size: 320px;
+  }
+
   .footer-brand p {
-    margin: 12px 0 0;
+    margin: 10px 0 0;
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.55;
     color: var(--text-soft);
   }
 
   .footer-cols {
     display: flex;
-    gap: 48px;
+    gap: 40px;
     flex-wrap: wrap;
   }
 
   .footer-cols h4 {
-    margin: 0 0 12px;
+    margin: 0 0 10px;
     font-family: var(--font-display);
     font-size: 13px;
     font-weight: 700;
@@ -84,14 +107,67 @@
     color: var(--text-soft);
   }
 
-  .footer-cols a:hover { color: var(--accent); }
+  .footer-cols a:hover {
+    color: var(--accent);
+  }
 
-  .footer-bottom {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 16px 24px 24px;
-    border-top: 1px solid var(--border);
+  .support-link {
+    font-weight: 600;
+    color: var(--accent) !important;
+  }
+
+  .support-note {
     font-size: 12px;
     color: var(--text-faint);
+    max-inline-size: 180px;
+    line-height: 1.4;
+  }
+
+  .footer-bottom {
+    max-inline-size: 1180px;
+    margin-inline: auto;
+    padding: 14px 24px 20px;
+    border-block-start: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .support-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .support-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  @media (max-width: 640px) {
+    .pub-footer-inner {
+      padding: 26px 16px 20px;
+    }
+
+    .footer-cols {
+      gap: 28px;
+    }
+
+    .footer-bottom {
+      padding: 14px 16px 20px;
+    }
   }
 </style>

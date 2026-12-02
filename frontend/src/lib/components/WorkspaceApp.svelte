@@ -1100,10 +1100,11 @@
 
 <style>
   .app-shell {
+    width: 100%;
     max-width: 1380px;
     margin: 0 auto;
     padding: 18px 24px 28px;
-    min-height: 100vh;
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 16px;

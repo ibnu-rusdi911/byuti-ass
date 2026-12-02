@@ -1,7 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
   import PublicHeader from './PublicHeader.svelte';
-  import PublicFooter from './PublicFooter.svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
   type SampleTab = 'paste' | 'report';
@@ -387,13 +386,11 @@ Info menyusul jika ada prioritas tambahan.</pre>
       </div>
     </section>
   </main>
-
-  <PublicFooter />
 </div>
 
 <style>
   .landing-page {
-    min-block-size: 100dvb;
+    flex: 1;
     background: var(--bg);
     color: var(--text);
   }

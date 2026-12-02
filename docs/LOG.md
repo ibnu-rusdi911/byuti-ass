@@ -268,3 +268,9 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
   - Smoke test HTTP (`http://localhost:5174`): `/`, `/login`, `/faq`, `/privacy`, `/terms`, `/favicon.svg` → `200`; `/api/tasks` → `401`.
+
+### [Footer Global & Support Link] — 2026-12-02
+- **Footer Persisten Sebelum & Sesudah Login (`+layout.svelte`, `PublicFooter.svelte`)**:
+  - Memindahkan `<PublicFooter />` ke `frontend/src/routes/+layout.svelte` (ditampilkan di seluruh halaman sebelum & sesudah login, kecuali rute `/login`), dan menghapus duplikasi `<PublicFooter />` di `LandingPage.svelte`, `faq/+page.svelte`, `privacy/+page.svelte`, dan `terms/+page.svelte`.
+  - Menambahkan tautan dukungan ke `https://sociabuzz.com/cangrowthdev/tribe` di `PublicFooter.svelte` beserta penyesuaian layout flex (`WorkspaceApp.svelte`) agar footer selalu menempel rapi di bawah.
+- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), `npm run build` (**lulus `✔ done`**), serta cek HTTP `/` (menampilkan link support) dan `/login` (tanpa footer).

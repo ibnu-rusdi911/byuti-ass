@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import '../app.css';
   import favicon from '$lib/assets/favicon.svg';
+  import PublicFooter from '$lib/components/PublicFooter.svelte';
 
   let { children } = $props();
+  let showFooter = $derived(!page.url.pathname.startsWith('/login'));
 </script>
 
 <svelte:head>
@@ -15,4 +18,25 @@
   />
 </svelte:head>
 
-{@render children()}
+<div class="layout-frame">
+  <div class="layout-main">
+    {@render children()}
+  </div>
+  {#if showFooter}
+    <PublicFooter />
+  {/if}
+</div>
+
+<style>
+  .layout-frame {
+    min-block-size: 100dvb;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .layout-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+</style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import PublicHeader from '$lib/components/PublicHeader.svelte';
-  import PublicFooter from '$lib/components/PublicFooter.svelte';
 
   let { data } = $props();
 </script>
@@ -57,8 +56,6 @@
     </section>
   </article>
 </main>
-
-<PublicFooter />
 
 <style>
   .legal-shell {

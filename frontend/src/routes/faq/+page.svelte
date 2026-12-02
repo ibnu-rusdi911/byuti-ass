@@ -1,6 +1,5 @@
 <script lang="ts">
   import PublicHeader from '$lib/components/PublicHeader.svelte';
-  import PublicFooter from '$lib/components/PublicFooter.svelte';
 
   let { data } = $props();
 
@@ -79,8 +78,6 @@
     <a href={data.user ? '/' : '/login'} class="pill-btn">Mulai Sekarang</a>
   </div>
 </main>
-
-<PublicFooter />
 
 <style>
   .doc-shell {

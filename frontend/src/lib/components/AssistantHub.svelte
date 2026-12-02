@@ -51,6 +51,21 @@
     textareaEl?.focus();
   }
 
+  function resizeComposer() {
+    if (!textareaEl) return;
+    textareaEl.style.height = 'auto';
+    const maxHeight = 116; // ~5 baris (5 * 20px + 16px padding), lalu scroll internal
+    const nextHeight = Math.min(textareaEl.scrollHeight, maxHeight);
+    textareaEl.style.height = `${Math.max(36, nextHeight)}px`;
+    textareaEl.style.overflowY = textareaEl.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }
+
+  $effect(() => {
+    inputMessage;
+    pasteMode;
+    tick().then(resizeComposer);
+  });
+
   $effect(() => {
     chatHistory.length;
     pendingPreview.length;
@@ -258,13 +273,14 @@
       <textarea
         bind:this={textareaEl}
         bind:value={inputMessage}
+        oninput={resizeComposer}
         onkeydown={handleKeydown}
         onpaste={handlePaste}
         placeholder={pasteMode
           ? 'Tempel pesan WA / email di sini untuk diekstrak menjadi tugas...'
           : 'Ketik tugas, tanya deadline, atau tekan Ctrl/Cmd+K...'}
         disabled={isLoading}
-        rows={pasteMode ? 3 : 1}
+        rows={1}
       ></textarea>
 
       <button
@@ -580,13 +596,21 @@
   }
 
   .preview-select {
-    padding: 6px 8px;
-    border: 1px solid var(--border);
+    height: 32px;
+    padding: 0 28px 0 9px;
+    border: 1px solid var(--border-strong);
     border-radius: 7px;
-    background: var(--surface);
+    background-color: var(--surface);
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 13px;
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
   }
 
   .preview-meta-grid {
@@ -661,10 +685,12 @@
     color: var(--text);
     font-family: var(--font-body);
     font-size: 13.5px;
-    line-height: 1.45;
+    line-height: 20px;
     resize: none;
     padding: 8px 4px;
-    max-height: 140px;
+    min-height: 36px;
+    max-height: 116px;
+    overflow-y: hidden;
   }
 
   .composer-box textarea:focus { outline: none; }

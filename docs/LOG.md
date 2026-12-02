@@ -179,3 +179,12 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Hasil Verifikasi**:
   - Kedua container berjalan di zona waktu `WIB` (`Wed Dec 2 19:46:10 WIB 2026`).
   - `svelte-check`: **0 errors, 0 warnings**; `tsc --noEmit -p backend/tsconfig.json`: **lulus**.
+
+### [UI Polish — Simetri Form Modal, Select & Chat Composer WA-Style] — 2026-12-02
+- **Simetri Pop-up Form & Custom `<select>` (`frontend/src/app.css`, `TaskFormModal.svelte`, `SettingsModal.svelte`, `ReportGeneratorModal.svelte`)**:
+  - Mengubah `.form-row` dari Flexbox ke CSS Grid (`repeat(2, minmax(0, 1fr))` dan `.cols-3` `repeat(3, minmax(0, 1fr))`) serta menyamakan tinggi seluruh `input` dan `select` ke `40px` agar setiap baris form simetris dan tidak overflow.
+  - Menambahkan custom styling `<select>` (`appearance: none`, SVG chevron mengikuti tema light/dark via `--select-arrow`, dan `color-scheme` per tema).
+  - Menyelaraskan layout grid `.link-row` (`1fr 1.6fr 40px`) pada `TaskFormModal.svelte`.
+- **Chat Composer Auto-Expand ala WhatsApp (`AssistantHub.svelte`)**:
+  - Menambahkan auto-resize pada `textarea` di composer: otomatis membesar dari 1 baris (`36px`) hingga maksimal ~5 baris (`116px`), lalu menampilkan scroll internal apabila teks lebih panjang, dan kembali mengecil ke 1 baris setelah pesan dikirim.
+- **Verifikasi**: `docker exec asisten_frontend npm run check` lulus dengan **0 errors, 0 warnings**.

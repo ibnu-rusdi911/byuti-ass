@@ -67,7 +67,7 @@
           </label>
 
           <label>
-            Filter Klien / Pengirim / Tag (Opsional)
+            Filter Klien / Tag (Opsional)
             <input
               type="text"
               bind:value={clientFilter}

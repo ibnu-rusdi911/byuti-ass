@@ -121,19 +121,17 @@
 {/if}
 
 <style>
-  .dynamic-links-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
-  .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-soft); margin-bottom: 2px; }
-  .link-row { display: flex; gap: 8px; align-items: center; }
-  .link-title-input { flex: 1; min-width: 100px; }
-  .link-url-input { flex: 2; }
+  .dynamic-links-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2px; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+  .link-row { display: grid; grid-template-columns: 1fr 1.6fr 40px; gap: 8px; align-items: center; }
 
   .remove-link-btn {
     background: var(--danger-soft);
     border: 1px solid var(--danger);
     color: var(--danger);
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -148,10 +146,15 @@
     color: var(--text-soft);
     font-size: 12px;
     font-weight: 600;
-    padding: 8px;
-    border-radius: 9px;
+    padding: 9px;
+    border-radius: 10px;
     cursor: pointer;
     width: 100%;
   }
   .add-link-btn:hover { background: var(--surface-subtle); color: var(--text); }
+
+  @media (max-width: 540px) {
+    .link-row { grid-template-columns: 1fr 40px; }
+    .link-title-input { grid-column: 1 / -1; }
+  }
 </style>

@@ -67,7 +67,7 @@
           </label>
         </div>
 
-        <div class="form-row">
+        <div class="form-row cols-3">
           <label>
             Briefing Pagi
             <input type="time" bind:value={profile.morning_briefing_time} />

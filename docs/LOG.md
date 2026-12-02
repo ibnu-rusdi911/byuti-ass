@@ -273,4 +273,5 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Footer Persisten Sebelum & Sesudah Login (`+layout.svelte`, `PublicFooter.svelte`)**:
   - Memindahkan `<PublicFooter />` ke `frontend/src/routes/+layout.svelte` (ditampilkan di seluruh halaman sebelum & sesudah login, kecuali rute `/login`), dan menghapus duplikasi `<PublicFooter />` di `LandingPage.svelte`, `faq/+page.svelte`, `privacy/+page.svelte`, dan `terms/+page.svelte`.
   - Menambahkan tautan dukungan ke `https://sociabuzz.com/cangrowthdev/tribe` di `PublicFooter.svelte` beserta penyesuaian layout flex (`WorkspaceApp.svelte`) agar footer selalu menempel rapi di bawah.
-- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), `npm run build` (**lulus `✔ done`**), serta cek HTTP `/` (menampilkan link support) dan `/login` (tanpa footer).
+  - Menambahkan mode `compact` pada `PublicFooter.svelte` (`compact={Boolean(data?.user)}` di `+layout.svelte`) sehingga setelah login hanya baris bawah (`© 2026 Hava Assistant...` + tombol dukungan SociaBuzz) yang ditampilkan, sedangkan sebelum login tetap menampilkan 3 kolom penuh.
+- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), `npm run build` (**lulus `✔ done`**).

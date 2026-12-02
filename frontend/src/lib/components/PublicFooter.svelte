@@ -1,44 +1,48 @@
 <script lang="ts">
   import BrandLogo from './BrandLogo.svelte';
+
+  let { compact = false }: { compact?: boolean } = $props();
 </script>
 
-<footer class="pub-footer">
-  <div class="pub-footer-inner">
-    <div class="footer-brand">
-      <BrandLogo size={30} />
-      <p>
-        Asisten tugas pribadi untuk pekerja &amp; freelancer. Ubah chat WA, email, dan suara menjadi prioritas jelas &amp; laporan siap kirim.
-      </p>
-    </div>
+<footer class="pub-footer" class:compact>
+  {#if !compact}
+    <div class="pub-footer-inner">
+      <div class="footer-brand">
+        <BrandLogo size={30} />
+        <p>
+          Asisten tugas pribadi untuk pekerja &amp; freelancer. Ubah chat WA, email, dan suara menjadi prioritas jelas &amp; laporan siap kirim.
+        </p>
+      </div>
 
-    <div class="footer-cols">
-      <div>
-        <h4>Produk</h4>
-        <a href="/#fitur">Fitur Utama</a>
-        <a href="/#cara-kerja">Cara Kerja</a>
-        <a href="/faq">FAQ</a>
-        <a href="/login">Masuk</a>
-      </div>
-      <div>
-        <h4>Legal &amp; Privasi</h4>
-        <a href="/privacy">Kebijakan Privasi</a>
-        <a href="/terms">Ketentuan Layanan</a>
-        <a href="/sitemap.xml">Sitemap</a>
-      </div>
-      <div>
-        <h4>Dukungan</h4>
-        <a
-          href="https://sociabuzz.com/cangrowthdev/tribe"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="support-link"
-        >
-          Support Developer ↗
-        </a>
-        <span class="support-note">Bantu pengembangan Hava tetap berjalan.</span>
+      <div class="footer-cols">
+        <div>
+          <h4>Produk</h4>
+          <a href="/#fitur">Fitur Utama</a>
+          <a href="/#cara-kerja">Cara Kerja</a>
+          <a href="/faq">FAQ</a>
+          <a href="/login">Masuk</a>
+        </div>
+        <div>
+          <h4>Legal &amp; Privasi</h4>
+          <a href="/privacy">Kebijakan Privasi</a>
+          <a href="/terms">Ketentuan Layanan</a>
+          <a href="/sitemap.xml">Sitemap</a>
+        </div>
+        <div>
+          <h4>Dukungan</h4>
+          <a
+            href="https://sociabuzz.com/cangrowthdev/tribe"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="support-link"
+          >
+            Support Developer ↗
+          </a>
+          <span class="support-note">Bantu pengembangan Hava tetap berjalan.</span>
+        </div>
       </div>
     </div>
-  </div>
+  {/if}
 
   <div class="footer-bottom">
     <span>© {new Date().getFullYear()} Hava Assistant. Dibuat untuk kerja mandiri yang lebih satset.</span>
@@ -58,6 +62,16 @@
     border-block-start: 1px solid var(--border);
     background: var(--surface);
     margin-block-start: 32px;
+  }
+
+  .pub-footer.compact {
+    margin-block-start: 12px;
+  }
+
+  .pub-footer.compact .footer-bottom {
+    max-inline-size: 1380px;
+    border-block-start: none;
+    padding-block: 12px;
   }
 
   .pub-footer-inner {

@@ -4,7 +4,8 @@
   import favicon from '$lib/assets/favicon.svg';
   import PublicFooter from '$lib/components/PublicFooter.svelte';
 
-  let { children } = $props();
+  let { data, children } = $props();
+  let isLoggedIn = $derived(Boolean(data?.user));
   let showFooter = $derived(!page.url.pathname.startsWith('/login'));
 </script>
 
@@ -23,7 +24,7 @@
     {@render children()}
   </div>
   {#if showFooter}
-    <PublicFooter />
+    <PublicFooter compact={isLoggedIn} />
   {/if}
 </div>
 

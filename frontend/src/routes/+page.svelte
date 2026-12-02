@@ -773,24 +773,55 @@
     </nav>
 
     <div class="topbar-actions">
-      <button class="icon-btn" onclick={toggleTheme} title="Ganti tema Light / Dark">
+      <button
+        class="icon-btn"
+        onclick={toggleTheme}
+        data-tooltip={profile.ui_theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
+        aria-label="Ganti tema Light / Dark"
+      >
         <Icon name={profile.ui_theme === 'dark' ? 'sun' : 'moon'} />
       </button>
-      <button class="icon-btn relative" onclick={() => (showNotifications = true)} title="Briefing & Laporan">
+      <button
+        class="icon-btn relative"
+        onclick={() => (showNotifications = true)}
+        data-tooltip="Briefing & Laporan"
+        aria-label="Briefing & Laporan"
+      >
         <Icon name="bell" />
         {#if unreadCount > 0}<span class="badge-dot"></span>{/if}
       </button>
-      <button class="icon-btn" onclick={() => (showHiddenPanel = true)} title="Pending & Arsip">
+      <button
+        class="icon-btn"
+        onclick={() => (showHiddenPanel = true)}
+        data-tooltip="Pending & Arsip"
+        aria-label="Pending & Arsip"
+      >
         <Icon name="archive" />
       </button>
-      <button class="icon-btn" onclick={exportToCSV} title="Export CSV">
+      <button
+        class="icon-btn"
+        onclick={exportToCSV}
+        data-tooltip="Export ke CSV"
+        aria-label="Export ke CSV"
+      >
         <Icon name="download" />
       </button>
-      <button class="icon-btn" onclick={() => (showSettings = true)} title="Pengaturan & BYOK">
+      <button
+        class="icon-btn"
+        onclick={() => (showSettings = true)}
+        data-tooltip="Pengaturan & BYOK"
+        aria-label="Pengaturan & BYOK"
+      >
         <Icon name="gear" />
       </button>
       <form method="POST" action="/auth/logout">
-        <button class="icon-btn" type="submit" title="Keluar">
+        <button
+          class="icon-btn"
+          type="submit"
+          data-tooltip="Keluar"
+          data-tooltip-pos="bottom-end"
+          aria-label="Keluar"
+        >
           <Icon name="logout" />
         </button>
       </form>

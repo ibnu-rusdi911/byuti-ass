@@ -69,6 +69,8 @@
       <button
         class="mobile-toggle"
         onclick={() => (collapsedOnMobile = !collapsedOnMobile)}
+        data-tooltip={collapsedOnMobile ? 'Buka radar' : 'Tutup radar'}
+        data-tooltip-pos="bottom-end"
         aria-label="Tutup atau buka radar"
       >
         <Icon name="chevron-down" />
@@ -91,7 +93,8 @@
             <button
               class="done-check"
               onclick={() => onMarkDone(task)}
-              title="Tandai selesai"
+              data-tooltip="Tandai selesai"
+              data-tooltip-pos="right"
               aria-label="Tandai selesai"
             >
               <Icon name="check" />
@@ -123,7 +126,8 @@
             <button
               class="done-check"
               onclick={() => onMarkDone(task)}
-              title="Tandai selesai"
+              data-tooltip="Tandai selesai"
+              data-tooltip-pos="right"
               aria-label="Tandai selesai"
             >
               <Icon name="check" />
@@ -155,7 +159,8 @@
             <button
               class="done-check"
               onclick={() => onMarkDone(task)}
-              title="Tandai selesai"
+              data-tooltip="Tandai selesai"
+              data-tooltip-pos="right"
               aria-label="Tandai selesai"
             >
               <Icon name="check" />

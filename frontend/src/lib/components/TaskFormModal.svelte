@@ -86,7 +86,13 @@
     >
       <div class="modal-header">
         <h2>{isEditing ? 'Edit Tugas' : 'Tambah Tugas Baru'}</h2>
-        <button class="close-btn" onclick={() => (open = false)}><Icon name="x" /></button>
+        <button
+          class="close-btn"
+          onclick={() => (open = false)}
+          data-tooltip="Tutup (Esc)"
+          data-tooltip-pos="left"
+          aria-label="Tutup"
+        ><Icon name="x" /></button>
       </div>
       <div class="modal-body form-grid">
         <label>
@@ -144,7 +150,13 @@
             {#each tagList as tag}
               <span class="tag-chip">
                 #{tag}
-                <button type="button" onclick={() => removeTag(tag)} aria-label={`Hapus tag ${tag}`}>
+                <button
+                  type="button"
+                  onclick={() => removeTag(tag)}
+                  data-tooltip="Hapus tag"
+                  data-tooltip-pos="top"
+                  aria-label={`Hapus tag ${tag}`}
+                >
                   <Icon name="x" />
                 </button>
               </span>
@@ -166,7 +178,13 @@
             <div class="link-row">
               <input type="text" bind:value={link.title} placeholder="Nama (Misal: Zoom)" class="link-title-input" />
               <input type="url" bind:value={link.url} placeholder="https://..." class="link-url-input" />
-              <button class="remove-link-btn" onclick={() => removeLinkField(i)} title="Hapus Link">
+              <button
+                class="remove-link-btn"
+                onclick={() => removeLinkField(i)}
+                data-tooltip="Hapus link"
+                data-tooltip-pos="left"
+                aria-label="Hapus link"
+              >
                 <Icon name="x" />
               </button>
             </div>

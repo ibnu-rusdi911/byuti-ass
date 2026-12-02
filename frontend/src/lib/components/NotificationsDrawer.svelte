@@ -49,7 +49,13 @@
 <div class="hidden-panel" class:open={open}>
   <div class="hidden-panel-head">
     <h2>Briefing & Laporan {#if unreadCount > 0}({unreadCount}){/if}</h2>
-    <button class="close-btn" onclick={closePanel}><Icon name="x" /></button>
+    <button
+      class="close-btn"
+      onclick={closePanel}
+      data-tooltip="Tutup (Esc)"
+      data-tooltip-pos="left"
+      aria-label="Tutup"
+    ><Icon name="x" /></button>
   </div>
 
   <div class="hidden-panel-body">
@@ -115,7 +121,9 @@
                       e.stopPropagation();
                       onDeleteSingle(item.id);
                     }}
-                    title="Hapus"
+                    data-tooltip="Hapus riwayat"
+                    data-tooltip-pos="left"
+                    aria-label="Hapus riwayat"
                   >
                     <Icon name="x" />
                   </button>

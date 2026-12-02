@@ -34,7 +34,13 @@
     >
       <div class="modal-header">
         <h2>{task.title}</h2>
-        <button class="close-btn" onclick={onClose}><Icon name="x" /></button>
+        <button
+          class="close-btn"
+          onclick={onClose}
+          data-tooltip="Tutup (Esc)"
+          data-tooltip-pos="left"
+          aria-label="Tutup"
+        ><Icon name="x" /></button>
       </div>
 
       <div class="modal-body">

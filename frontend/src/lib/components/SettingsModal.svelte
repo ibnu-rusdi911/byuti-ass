@@ -52,7 +52,13 @@
     >
       <div class="modal-header">
         <h2>Pengaturan Asisten & AI</h2>
-        <button class="close-btn" onclick={() => (open = false)}><Icon name="x" /></button>
+        <button
+          class="close-btn"
+          onclick={() => (open = false)}
+          data-tooltip="Tutup (Esc)"
+          data-tooltip-pos="left"
+          aria-label="Tutup"
+        ><Icon name="x" /></button>
       </div>
 
       <div class="modal-body form-grid">

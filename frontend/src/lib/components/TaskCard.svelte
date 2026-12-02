@@ -97,16 +97,34 @@
   {/if}
 
   <div class="card-actions">
-    <button class="mini-icon-btn" onclick={(e) => onEdit(task, e)} title="Edit Manual">
+    <button
+      class="mini-icon-btn"
+      onclick={(e) => onEdit(task, e)}
+      data-tooltip="Edit tugas"
+      data-tooltip-pos="top"
+      aria-label="Edit tugas"
+    >
       <Icon name="edit" />
     </button>
 
     {#if !isHidden}
-      <button class="mini-icon-btn" onclick={(e) => onArchive(task, e)} title="Arsipkan">
+      <button
+        class="mini-icon-btn"
+        onclick={(e) => onArchive(task, e)}
+        data-tooltip="Arsipkan tugas"
+        data-tooltip-pos="top-end"
+        aria-label="Arsipkan tugas"
+      >
         <Icon name="archive" />
       </button>
     {:else}
-      <button class="mini-icon-btn danger" onclick={(e) => onHardDelete(task, e)} title="Hapus Permanen">
+      <button
+        class="mini-icon-btn danger"
+        onclick={(e) => onHardDelete(task, e)}
+        data-tooltip="Hapus permanen"
+        data-tooltip-pos="top-end"
+        aria-label="Hapus permanen"
+      >
         <Icon name="circle-x" />
       </button>
     {/if}

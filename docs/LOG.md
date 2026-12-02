@@ -194,3 +194,8 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Interactive Tag Chips Editor (`TaskFormModal.svelte`)**: Mengganti input teks koma biasa menjadi editor pill tag interaktif (ketik lalu `Enter`/`,` untuk menambah `#chip`, klik `×` atau `Backspace` untuk hapus, dan otomatis tersimpan saat submit).
 - **Detail & Preview Tags (`TaskDetailModal.svelte`, `AssistantHub.svelte`)**: Menampilkan pill `#tag` secara konsisten di modal detail tugas dan kartu preview Smart Paste.
 - **Verifikasi**: `docker exec asisten_frontend npm run check` lulus (**0 errors, 0 warnings**).
+
+### [UI Polish — Tooltip Tombol Ikon] — 2026-12-02
+- Menambahkan sistem tooltip instan berbasis CSS (`[data-tooltip]` & `[data-tooltip-pos]`) di `frontend/src/app.css` yang otomatis menyesuaikan tema Light/Dark serta menonaktifkan hover tooltip di perangkat sentuh (`@media (hover: none)`).
+- Menerapkan `data-tooltip` dan `aria-label` pada seluruh tombol ikon di `+page.svelte`, `AssistantHub.svelte`, `UrgencyRadar.svelte`, `TaskCard.svelte`, `TaskFormModal.svelte`, `TaskDetailModal.svelte`, `SettingsModal.svelte`, `ReportGeneratorModal.svelte`, `StorageDrawer.svelte`, dan `NotificationsDrawer.svelte`.
+- **Verifikasi**: `docker exec asisten_frontend npm run check` lulus (**0 errors, 0 warnings**).

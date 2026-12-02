@@ -53,7 +53,13 @@
 <div class="hidden-panel" class:open={open}>
   <div class="hidden-panel-head">
     <h2>Penyimpanan</h2>
-    <button class="close-btn" onclick={() => (open = false)}><Icon name="x" /></button>
+    <button
+      class="close-btn"
+      onclick={() => (open = false)}
+      data-tooltip="Tutup (Esc)"
+      data-tooltip-pos="left"
+      aria-label="Tutup"
+    ><Icon name="x" /></button>
   </div>
 
   <div class="hidden-panel-body">

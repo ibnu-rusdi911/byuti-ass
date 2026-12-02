@@ -119,12 +119,24 @@
     </div>
 
     <div class="hub-head-actions">
-      <button class="chip-btn" onclick={onOpenReport} title="Buat laporan progres cepat untuk atasan">
+      <button
+        class="chip-btn"
+        onclick={onOpenReport}
+        data-tooltip="Buat laporan cepat untuk atasan"
+        data-tooltip-pos="bottom-end"
+        aria-label="Laporan Atasan"
+      >
         <Icon name="file-text" />
         <span>Laporan Atasan</span>
       </button>
       {#if chatHistory.length > 0}
-        <button class="chip-btn ghost" onclick={onClearChat} title="Bersihkan riwayat chat">
+        <button
+          class="chip-btn ghost"
+          onclick={onClearChat}
+          data-tooltip="Bersihkan riwayat chat"
+          data-tooltip-pos="bottom-end"
+          aria-label="Bersihkan riwayat chat"
+        >
           <Icon name="trash" />
         </button>
       {/if}
@@ -271,7 +283,9 @@
         class="composer-icon-btn"
         class:listening={isListening}
         onclick={onToggleVoice}
-        title="Input suara (id-ID)"
+        data-tooltip={isListening ? 'Hentikan rekaman' : 'Input suara (id-ID)'}
+        data-tooltip-pos="top-start"
+        aria-label="Input suara"
         disabled={isLoading}
       >
         <Icon name="mic" />
@@ -294,7 +308,9 @@
         class="send-btn"
         onclick={() => onSend()}
         disabled={isLoading || !inputMessage.trim()}
-        title={pasteMode ? 'Ekstrak Tugas' : 'Kirim'}
+        data-tooltip={pasteMode ? 'Ekstrak Tugas' : 'Kirim Pesan'}
+        data-tooltip-pos="top-end"
+        aria-label={pasteMode ? 'Ekstrak Tugas' : 'Kirim Pesan'}
       >
         <Icon name={pasteMode ? 'paste' : 'send'} />
         <span class="send-label">{pasteMode ? 'Ekstrak' : 'Kirim'}</span>

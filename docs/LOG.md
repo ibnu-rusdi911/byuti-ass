@@ -110,3 +110,26 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `GET http://localhost:5174/`: **HTTP 200** (Miniflare/`workerd` berjalan bersih tanpa error TLS).
   - `GET http://localhost:5174/api/ping`: **HTTP 200** — `{"status":"online","message":"Hono dan Gemini AI berhasil terhubung dengan sempurna!","ai_test_response":"OK"}`.
   - `docker exec asisten_frontend npm run check` (`svelte-kit sync && svelte-check`): **0 errors, 0 warnings**.
+
+### [Analisa Dokumen Acuan & Business Process Review] — 2026-12-02
+- **Pemeriksaan `docs/00-project-rules.md` s/d `docs/20-implementation-roadmap.md`**:
+  - **Temuan Kritis**: Seluruh 21 file blueprint baru (`00`–`20`, bertanggal `Jul 6`) mendefinisikan sistem **"AI Engineering Team"** (framework Python multi-agent SDLC berisi `Orchestrator` + 9 agent: Planner, Architect, Backend, Frontend, QA, Debug, Security, DevOps, Reporter dengan struktur `src/orchestrator/`, `requirements.txt`, dll.).
+  - Dokumen tersebut **tidak cocok langsung** dengan produk `byuti-ass` (SvelteKit + Hono/Cloudflare Workers + Supabase untuk **Personal Daily Task Assistant**). Jika `00-project-rules.md` diterapkan literal, pengembangan akan menyimpang dari tujuan bisnis aplikasi.
+  - Bagian yang relevan untuk dipertahankan hanya prinsip umum rekayasa (standar modularitas di `17-coding-standard.md`, standar pengujian di `18-testing-standard.md`, manajemen secret/env di `19-configuration-standard.md`). Disarankan memindahkan `00`–`20` ke folder arsip/template atau menggantinya dengan blueprint khusus `byuti-ass`.
+- **Gap Proses Bisnis Terhadap Target Produk (`byuti-ass`)**:
+  1. **Hirarki UX terbalik**: Kanban mendominasi layar, sementara asisten chat/briefing/laporan (core value produk) berada di dock bawah dan drawer samping.
+  2. **Alur "Paste WA/Email -> Terjemahkan Tugas" belum matang**: Belum ada ekstraksi multi-task + sumber (`requester`, `project_or_client`, `raw_source_text`), dan belum ada tahap preview/konfirmasi sebelum AI langsung menulis ke database.
+  3. **Reminder & Briefing masih client-only (`localStorage` + `setInterval`)**: Tidak berjalan saat tab tertutup dan tidak sinkron lintas perangkat. Perlu dipindah ke database + scheduler backend (Cloudflare Cron Triggers).
+  4. **Memori chat bersifat sementara**: `chatHistory` hilang saat refresh; perlu tabel `chat_messages` per user.
+  5. **Laporan & Rekap belum terstruktur**: Pengiriman seluruh `tasks` mentah ke prompt rawan membengkak; butuh filter periode/deadline mendesak/overdue di backend serta generator laporan siap copy (gaya WA/Email untuk atasan/klien).
+  6. **Kompatibilitas Voice Input**: Web `SpeechRecognition` terbatas di browser tertentu (iOS Safari/Firefox); perlu fallback rekaman audio ke Gemini multimodal.
+- **Usulan Skema Database Supabase Baru (Siap Google Auth + RLS)**:
+  - `profiles` (pengaturan user, panggilan, nama asisten, jadwal briefing, timezone).
+  - `tasks` (ditambah `user_id`, `project_or_client`, `requester`, `source_type`, `raw_source_text`, `completed_at`, `last_reminded_at`).
+  - `task_logs` (ditambah `user_id`, `changed_by`, `note`).
+  - `chat_messages` (riwayat percakapan & jejak task yang terpengaruh).
+  - `briefings` / `notifications` (rekap harian, mingguan, alert deadline, arsip laporan).
+
+### [Penataan Blueprint] — 2026-12-02 — Arsipkan Blueprint AI Engineering Team & Buat `docs/BLUEPRINT.md`
+- Memindahkan 21 dokumen blueprint lama (`00-project-rules.md` s/d `20-implementation-roadmap.md`) ke `docs/_reference-blueprint/` agar tidak bentrok dengan arah proyek `byuti-ass`.
+- Membuat `docs/BLUEPRINT.md` sebagai acuan resmi proyek `byuti-ass` (visi Personal Chief of Staff, UX Assistant-First, arsitektur Cloudflare + SvelteKit + Hono + Supabase, strategi BYOK & custom personality, serta rancangan skema database baru).

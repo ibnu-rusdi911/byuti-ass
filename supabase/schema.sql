@@ -1,0 +1,352 @@
+-- ============================================================================
+-- byuti-ass (AI Personal Task Assistant) — Supabase Schema Migration
+-- Target: Fresh Supabase PostgreSQL + Google OAuth + Row Level Security (RLS)
+-- Jalankan seluruh script ini di Supabase Dashboard -> SQL Editor.
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- 1. Helper Functions
+-- ----------------------------------------------------------------------------
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 2. Profiles (1:1 dengan auth.users)
+-- Menyimpan preferensi asisten, jadwal briefing, custom personality, & AI tier
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  display_name text not null default 'Bos',
+  avatar_url text,
+  assistant_name text not null default 'Asisten',
+  timezone text not null default 'Asia/Jakarta',
+  morning_briefing_time time not null default '07:00',
+  evening_briefing_time time not null default '17:00',
+  weekly_recap_day smallint not null default 5 check (weekly_recap_day between 0 and 6),
+  custom_personality_prompt text not null default '',
+  ai_provider text not null default 'gemini' check (ai_provider in ('gemini', 'openai', 'claude')),
+  preferred_model text not null default 'gemini-3.5-flash-lite',
+  plan_tier text not null default 'byok' check (plan_tier in ('byok', 'free', 'pro')),
+  ui_theme text not null default 'light' check (ui_theme in ('light', 'dark', 'system')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_profiles_updated_at on public.profiles;
+create trigger trg_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.set_updated_at();
+
+-- Trigger otomatis membuat profile saat user pertama kali login (Google OAuth)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+  v_avatar text;
+begin
+  v_name := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Bos'
+  );
+  v_avatar := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'avatar_url'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'picture'), '')
+  );
+
+  insert into public.profiles (id, email, display_name, avatar_url)
+  values (new.id, new.email, v_name, v_avatar)
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ----------------------------------------------------------------------------
+-- 3. Tasks
+-- Menyimpan tugas pribadi, konteks sumber (WA/email/voice), klien & pengirim
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(trim(title)) > 0),
+  status text not null default 'todo' check (status in ('todo', 'doing', 'pending', 'done', 'archived')),
+  priority text not null default 'medium' check (priority in ('low', 'medium', 'high', 'urgent')),
+  tags text[] not null default '{}',
+  project_or_client text,
+  requester text,
+  source_type text not null default 'manual' check (source_type in ('manual', 'chat', 'voice', 'wa_paste', 'email_paste')),
+  raw_source_text text,
+  notes text,
+  external_links jsonb not null default '[]'::jsonb,
+  start_date timestamptz,
+  due_date timestamptz,
+  completed_at timestamptz,
+  last_reminded_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_tasks_user_status_due
+  on public.tasks (user_id, status, due_date asc nulls last);
+
+create index if not exists idx_tasks_user_created
+  on public.tasks (user_id, created_at desc);
+
+create index if not exists idx_tasks_tags_gin
+  on public.tasks using gin (tags);
+
+drop trigger if exists trg_tasks_updated_at on public.tasks;
+create trigger trg_tasks_updated_at
+  before update on public.tasks
+  for each row execute function public.set_updated_at();
+
+-- Otomatis isi start_date / completed_at saat transisi status
+create or replace function public.handle_task_lifecycle()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.status = 'doing' and new.start_date is null then
+      new.start_date := now();
+    end if;
+    if new.status = 'done' and new.completed_at is null then
+      new.completed_at := now();
+    end if;
+  elsif tg_op = 'UPDATE' then
+    if new.status = 'doing' and old.status <> 'doing' and new.start_date is null then
+      new.start_date := now();
+    end if;
+    if new.status = 'done' and old.status <> 'done' then
+      new.completed_at := coalesce(new.completed_at, now());
+    elsif new.status <> 'done' and old.status = 'done' then
+      new.completed_at := null;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_tasks_lifecycle on public.tasks;
+create trigger trg_tasks_lifecycle
+  before insert or update on public.tasks
+  for each row execute function public.handle_task_lifecycle();
+
+-- ----------------------------------------------------------------------------
+-- 4. Task Logs
+-- Jejak perpindahan status otomatis & manual
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.task_logs (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  old_status text,
+  new_status text not null,
+  changed_by text not null default 'user' check (changed_by in ('user', 'ai_assistant', 'system')),
+  note text,
+  changed_at timestamptz not null default now()
+);
+
+create index if not exists idx_task_logs_task_changed
+  on public.task_logs (task_id, changed_at desc);
+
+create index if not exists idx_task_logs_user_changed
+  on public.task_logs (user_id, changed_at desc);
+
+create or replace function public.handle_task_status_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.task_logs (task_id, user_id, old_status, new_status, changed_by)
+    values (
+      new.id,
+      new.user_id,
+      null,
+      new.status,
+      case when new.source_type = 'manual' then 'user' else 'ai_assistant' end
+    );
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+    insert into public.task_logs (task_id, user_id, old_status, new_status, changed_by)
+    values (new.id, new.user_id, old.status, new.status, 'user');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_tasks_status_log on public.tasks;
+create trigger trg_tasks_status_log
+  after insert or update of status on public.tasks
+  for each row execute function public.handle_task_status_log();
+
+-- ----------------------------------------------------------------------------
+-- 5. Chat Messages
+-- Menyimpan memori percakapan asisten per user
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role text not null check (role in ('user', 'assistant', 'system')),
+  input_mode text not null default 'text' check (input_mode in ('text', 'voice', 'paste')),
+  content text not null,
+  action_taken text,
+  ai_provider text,
+  affected_task_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_chat_messages_user_created
+  on public.chat_messages (user_id, created_at desc);
+
+-- ----------------------------------------------------------------------------
+-- 6. Briefings & Notifications
+-- Menyimpan briefing pagi/sore, rekap mingguan, alert deadline, & laporan atasan
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.briefings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  type text not null check (
+    type in ('morning_briefing', 'evening_briefing', 'weekly_recap', 'deadline_alert', 'boss_report')
+  ),
+  title text not null,
+  content text not null,
+  is_read boolean not null default false,
+  period_start timestamptz,
+  period_end timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_briefings_user_unread_created
+  on public.briefings (user_id, is_read, created_at desc);
+
+-- ----------------------------------------------------------------------------
+-- 7. Row Level Security (RLS)
+-- Setiap user hanya dapat mengakses datanya sendiri
+-- ----------------------------------------------------------------------------
+
+alter table public.profiles enable row level security;
+alter table public.tasks enable row level security;
+alter table public.task_logs enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.briefings enable row level security;
+
+-- Profiles policies
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own"
+  on public.profiles for select
+  using (auth.uid() = id);
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- Tasks policies
+drop policy if exists "tasks_select_own" on public.tasks;
+create policy "tasks_select_own"
+  on public.tasks for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "tasks_insert_own" on public.tasks;
+create policy "tasks_insert_own"
+  on public.tasks for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "tasks_update_own" on public.tasks;
+create policy "tasks_update_own"
+  on public.tasks for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "tasks_delete_own" on public.tasks;
+create policy "tasks_delete_own"
+  on public.tasks for delete
+  using (auth.uid() = user_id);
+
+-- Task logs policies
+drop policy if exists "task_logs_select_own" on public.task_logs;
+create policy "task_logs_select_own"
+  on public.task_logs for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "task_logs_insert_own" on public.task_logs;
+create policy "task_logs_insert_own"
+  on public.task_logs for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "task_logs_delete_own" on public.task_logs;
+create policy "task_logs_delete_own"
+  on public.task_logs for delete
+  using (auth.uid() = user_id);
+
+-- Chat messages policies
+drop policy if exists "chat_messages_select_own" on public.chat_messages;
+create policy "chat_messages_select_own"
+  on public.chat_messages for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "chat_messages_insert_own" on public.chat_messages;
+create policy "chat_messages_insert_own"
+  on public.chat_messages for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "chat_messages_delete_own" on public.chat_messages;
+create policy "chat_messages_delete_own"
+  on public.chat_messages for delete
+  using (auth.uid() = user_id);
+
+-- Briefings policies
+drop policy if exists "briefings_select_own" on public.briefings;
+create policy "briefings_select_own"
+  on public.briefings for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "briefings_insert_own" on public.briefings;
+create policy "briefings_insert_own"
+  on public.briefings for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "briefings_update_own" on public.briefings;
+create policy "briefings_update_own"
+  on public.briefings for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "briefings_delete_own" on public.briefings;
+create policy "briefings_delete_own"
+  on public.briefings for delete
+  using (auth.uid() = user_id);

@@ -133,3 +133,16 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 ### [Penataan Blueprint] — 2026-12-02 — Arsipkan Blueprint AI Engineering Team & Buat `docs/BLUEPRINT.md`
 - Memindahkan 21 dokumen blueprint lama (`00-project-rules.md` s/d `20-implementation-roadmap.md`) ke `docs/_reference-blueprint/` agar tidak bentrok dengan arah proyek `byuti-ass`.
 - Membuat `docs/BLUEPRINT.md` sebagai acuan resmi proyek `byuti-ass` (visi Personal Chief of Staff, UX Assistant-First, arsitektur Cloudflare + SvelteKit + Hono + Supabase, strategi BYOK & custom personality, serta rancangan skema database baru).
+
+### [Kesepakatan Arsitektur UX & AI Provider] — 2026-12-02
+- Disepakati pemisahan penyimpanan: preferensi asisten, jadwal briefing, dan `custom_personality_prompt` disimpan di Supabase (`profiles`), sedangkan API key BYOK disimpan di browser (`localStorage`) disertai wajib sanitasi XSS pada Markdown.
+- Disepakati dukungan opsi `ai_provider` populer (`gemini`, `openai`, `claude`) di skema & arsitektur backend, dengan fokus implementasi/testing awal pada `gemini`.
+- Disepakati perombakan UI menuju konsep **Assistant-First** meninggalkan glassmorphism berat demi performa cepat (*skeleton loading*, ringan di mobile & desktop).
+
+### [Poin 2 — Skema Database Supabase] — 2026-12-02
+- Membuat `supabase/schema.sql` untuk inisialisasi database Supabase baru dari nol (siap dijalankan di SQL Editor):
+  - Tabel `profiles` (`1:1` dengan `auth.users`), mencakup pengaturan nama asisten, panggilan user, timezone, jadwal briefing pagi/sore/mingguan, `custom_personality_prompt`, `ai_provider` (`gemini` | `openai` | `claude`), `preferred_model`, `plan_tier`, dan `ui_theme`.
+  - Tabel `tasks` dengan `user_id`, konteks klien/atasan (`project_or_client`, `requester`), `source_type`, `raw_source_text`, `completed_at`, `last_reminded_at`, dan index performa.
+  - Tabel `task_logs`, `chat_messages`, dan `briefings`.
+  - Trigger otomatis: `handle_new_user()` (auto-create profile saat Google OAuth), `set_updated_at()`, `handle_task_lifecycle()` (auto-isi `start_date`/`completed_at`), dan `handle_task_status_log()` (auto-rekam `task_logs`).
+  - Kebijakan **Row Level Security (RLS)** di seluruh 5 tabel berbasis `auth.uid()`.

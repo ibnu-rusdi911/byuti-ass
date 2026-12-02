@@ -4,7 +4,10 @@
   import PublicFooter from './PublicFooter.svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
-  let sampleTab = $state<'paste' | 'report'>('paste');
+  type SampleTab = 'paste' | 'report';
+  let sampleTab = $state<SampleTab>('paste');
+  let pasteTabEl: HTMLButtonElement | undefined = $state();
+  let reportTabEl: HTMLButtonElement | undefined = $state();
 
   let origin = $derived(page.url.origin);
   const seoTitle = 'Byuti — Asisten Tugas Harian AI untuk Pekerja & Freelancer';
@@ -29,62 +32,79 @@
     })
   );
 
-  const features: { icon: IconName; title: string; badge: string; desc: string }[] = [
+  const features: { icon: IconName; title: string; desc: string }[] = [
     {
       icon: 'paste',
-      badge: 'Anti Ribet',
       title: 'Smart Paste WA & Email',
-      desc: 'Copas pesan panjang dari bos atau klien langsung ke kolom chat. Byuti ekstrak judul, deadline WIB, prioritas, dan checklist ke dalam kartu preview sebelum disimpan.'
+      desc: 'Copas chat acak, Byuti ekstrak judul, deadline WIB, dan checklist sebelum disimpan.'
     },
     {
       icon: 'clock',
-      badge: 'Anti Kecolongan',
       title: 'Radar Deadline Otomatis',
-      desc: 'Semua tugas yang lewat tenggat (Overdue) atau jatuh tempo 48 jam ke depan otomatis naik ke Radar Prioritas. Tidak ada lagi kerjaan penting yang tenggelam.'
+      desc: 'Tugas lewat tenggat dan 48 jam ke depan otomatis naik ke prioritas teratas.'
     },
     {
       icon: 'mic',
-      badge: 'Cross-Browser',
-      title: 'Voice Note ke Tugas',
-      desc: 'Lagi di jalan atau malas ngetik? Rekam suara langsung dari browser (Chromium, Safari, Firefox), otomatis ditranskrip dan diubah menjadi tugas terstruktur.'
+      title: 'Voice Note Cross-Browser',
+      desc: 'Rekam perintah suara dari browser apa saja, langsung ditranskrip jadi tugas.'
     },
     {
       icon: 'bell',
-      badge: 'Chief of Staff',
       title: 'Briefing Pagi, Sore & Mingguan',
-      desc: 'Dapatkan rangkuman fokus pagi (jam 07:00), evaluasi progres sore (17:00), dan rekap mingguan agar ritme kerja pribadi tetap terukur tanpa stres.'
+      desc: 'Ringkasan fokus pagi, evaluasi sore, dan rekap mingguan tersusun otomatis.'
     },
     {
       icon: 'file-text',
-      badge: 'Siap Lapor',
-      title: 'Generator Laporan Atasan',
-      desc: 'Butuh update ke bos atau klien? Pilih rentang waktu dan klik buat laporan. Tersedia format WA ringkas dan Email rapi lengkap dengan tombol sekali salin.'
+      title: 'Laporan Atasan Sekali Klik',
+      desc: 'Hasilkan update progres format WhatsApp ringkas atau Email formal siap salin.'
     },
     {
       icon: 'gear',
-      badge: 'BYOK & Personal',
-      title: 'Kepribadian & AI Key Sendiri',
-      desc: 'Atur sapaan, gaya bahasa asisten (tegas, suportif, atau jenaka), serta pilih mesin AI favorit Anda: Google Gemini, OpenAI GPT, atau Anthropic Claude.'
+      title: 'Kepribadian & BYOK Sendiri',
+      desc: 'Atur gaya bahasa asisten dan pakai API key Gemini, GPT, atau Claude milikmu.'
     }
   ];
 
   const steps = [
     {
       num: '01',
-      title: 'Masuk dengan Google',
-      desc: 'Sekali klik login Google. Tidak perlu setup board rumit, tidak perlu undang tim—langsung masuk ke ruang kerja pribadi Anda.'
+      title: 'Login Google',
+      desc: 'Sekali klik langsung masuk ke ruang kerja pribadi tanpa setup papan rumit.'
     },
     {
       num: '02',
-      title: 'Curhat atau Copas Tugas',
-      desc: 'Tempel chat WhatsApp, forward email, atau ketik/rekam perintah suara. Asisten langsung memahami konteks tanggal Indonesia (WIB/besok/lusa).'
+      title: 'Paste atau Rekam',
+      desc: 'Tempel pesan kerja atau ucapkan tugas, akurat dalam zona waktu WIB.'
     },
     {
       num: '03',
-      title: 'Eksekusi & Kirim Laporan',
-      desc: 'Pantau radar prioritas harian, catat log progres di setiap kartu tugas, lalu generate laporan WA/Email ke atasan dalam hitungan detik.'
+      title: 'Eksekusi & Lapor',
+      desc: 'Tuntaskan radar prioritas harian dan kirim laporan progres dalam hitungan detik.'
     }
   ];
+
+  function selectTab(next: SampleTab, focusButton = false) {
+    sampleTab = next;
+    if (focusButton) {
+      if (next === 'paste') pasteTabEl?.focus();
+      else reportTabEl?.focus();
+    }
+  }
+
+  function handleTabKeydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const next: SampleTab =
+        e.key === 'Home'
+          ? 'paste'
+          : e.key === 'End'
+            ? 'report'
+            : sampleTab === 'paste'
+              ? 'report'
+              : 'paste';
+      selectTab(next, true);
+    }
+  }
 </script>
 
 <svelte:head>
@@ -111,205 +131,218 @@
   <PublicHeader isLoggedIn={false} />
 
   <main>
-    <!-- HERO SECTION -->
+    <!-- HERO -->
     <section class="hero-section">
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="eyebrow">
             <Icon name="sparkle" class="eyebrow-icon" />
-            <span>Personal AI Chief of Staff · Khusus Kerja Mandiri</span>
+            <span>Asisten Tugas Pribadi AI</span>
           </div>
 
           <h1>
-            Kerjaan Numpuk di WA &amp; Email?
-            <span class="highlight">Serahkan ke Asisten Pribadimu.</span>
+            Kerjaan dari WA &amp; Email?
+            <span class="highlight">Biar Byuti yang Beresin.</span>
           </h1>
 
           <p class="hero-lead">
-            <strong>Byuti</strong> bukan sekadar papan Kanban yang bikin capek isi form. Cukup tempel chat
-            bos atau klien, rekam suara, dan biarkan asisten pribadimu merapikan deadline, mengingatkan
-            prioritas mendesak, hingga menyiapkan laporan progres siap kirim.
+            Tempel chat klien atau rekam suara. Byuti otomatis merapikan jadwal WIB, memantau
+            deadline, dan menyiapkan laporan progres siap kirim.
           </p>
 
           <div class="hero-cta-row">
             <a href="/login" class="btn-primary">
               <span>Masuk Gratis dengan Google</span>
-              <span class="arrow" aria-hidden="true">→</span>
+              <span aria-hidden="true">→</span>
             </a>
             <a href="#cara-kerja" class="btn-secondary">Lihat Cara Kerja</a>
           </div>
 
-          <div class="trust-pills">
-            <span>✓ Bawa API Key Sendiri (BYOK)</span>
-            <span>✓ Akurat Zona Waktu WIB / Asia</span>
-            <span>✓ Tanpa Kartu Kredit</span>
-          </div>
+          <ul class="trust-pills" aria-label="Keunggulan utama">
+            <li>BYOK Gemini, GPT &amp; Claude</li>
+            <li>Zona Waktu WIB Akurat</li>
+            <li>Tanpa Setup Tim</li>
+          </ul>
         </div>
 
         <div class="hero-visual">
-          <div class="portrait-frame">
+          <figure class="portrait-frame">
             <img
               src="/images/assistant-hero.svg"
               alt="Ilustrasi asisten pribadi AI Byuti memegang tablet workspace"
               width="640"
               height="720"
               loading="eager"
+              decoding="async"
             />
-            <div class="floating-quote">
-              <div class="quote-avatar">B</div>
-              <div>
-                <p class="quote-title">Briefing Pagi Siap, Bos!</p>
-                <p class="quote-sub">3 tugas deadline hari ini &amp; 1 draft laporan klien menunggu ACC.</p>
-              </div>
-            </div>
-          </div>
+          </figure>
         </div>
       </div>
     </section>
 
-    <!-- PROBLEM VS SOLUTION -->
+    <!-- COMPARE -->
     <section class="compare-section">
       <div class="container">
         <div class="section-head">
-          <span class="section-tag">Kenapa Byuti Berbeda?</span>
-          <h2>Alat manajemen tim terlalu berat untuk kerja harian pribadi</h2>
-          <p>
-            Aplikasi proyek biasa dirancang untuk rapat tim 20 orang. Saat kerja sendirian atau jadi freelancer,
-            kamu butuh kecepatan, bukan ratusan kolom yang kosong.
-          </p>
+          <h2>Dibuat untuk kerja mandiri, bukan rapat tim</h2>
+          <p>Cepat diinput, jelas prioritasnya, dan siap lapor kapan saja.</p>
         </div>
 
         <div class="compare-grid">
-          <div class="compare-card bad">
-            <div class="compare-badge">Aplikasi Kanban / PM Biasa</div>
-            <h3>Habis waktu cuma buat isi form</h3>
+          <article class="compare-card">
+            <h3>Kanban &amp; Tracker Biasa</h3>
             <ul>
-              <li>Harus ketik judul, tanggal, tag, dan sub-tugas satu per satu secara manual.</li>
-              <li>Chat WhatsApp dari atasan menumpuk dan lupa dipindahkan ke tracker.</li>
-              <li>Jumat sore pusing merangkum lagi apa saja yang sudah dikerjakan seminggu penuh.</li>
+              <li>Harus isi judul, tanggal, dan tag satu per satu secara manual.</li>
+              <li>Pesan WA penting sering tercecer sebelum sempat dicatat.</li>
+              <li>Rekap progres mingguan tetap dirangkum manual tiap Jumat.</li>
             </ul>
-          </div>
+          </article>
 
-          <div class="compare-card good">
-            <div class="compare-badge accent">Byuti · Asisten Pribadi AI</div>
-            <h3>Copas, cek preview, langsung beres</h3>
+          <article class="compare-card highlight-card">
+            <h3>Dengan Byuti</h3>
             <ul>
-              <li>Paste satu paragraf chat WA/Email — otomatis jadi kartu tugas + tanggal + prioritas.</li>
-              <li>Radar urgensi menyaring tugas <strong>Overdue</strong> &amp; <strong>48 jam</strong> di baris teratas.</li>
-              <li>Satu klik menghasilkan laporan WA/Email profesional siap kirim ke atasan atau klien.</li>
+              <li>Copas satu chat WA/Email, otomatis jadi draf tugas + jam WIB.</li>
+              <li>Radar urgensi menempatkan <strong>Overdue</strong> &amp; <strong>48 jam</strong> di baris teratas.</li>
+              <li>Satu klik menghasilkan laporan rapi untuk WhatsApp atau Email.</li>
             </ul>
-          </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- INTERACTIVE WORKFLOW PREVIEW -->
+    <!-- SHOWCASE WITH ACCESSIBLE TABS -->
     <section class="showcase-section">
-      <div class="container showcase-box">
-        <div class="showcase-header">
-          <div>
-            <span class="section-tag">Simulasi Alur Kerja</span>
-            <h2>Dari pesan chat acak menjadi progres terukur</h2>
-          </div>
-          <div class="tab-switch" role="tablist" aria-label="Pilih simulasi fitur">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sampleTab === 'paste'}
-              class:active={sampleTab === 'paste'}
-              onclick={() => (sampleTab = 'paste')}
-            >
-              1. Smart Paste WA
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sampleTab === 'report'}
-              class:active={sampleTab === 'report'}
-              onclick={() => (sampleTab = 'report')}
-            >
-              2. Laporan Instan
-            </button>
-          </div>
-        </div>
+      <div class="container">
+        <div class="showcase-box">
+          <div class="showcase-header">
+            <div>
+              <h2>Dari pesan acak ke progres terukur</h2>
+              <p class="showcase-sub">Pilih simulasi alur kerja di sebelah kanan.</p>
+            </div>
 
-        {#if sampleTab === 'paste'}
-          <div class="demo-grid">
-            <div class="demo-pane">
-              <div class="demo-label">Input Chat Ditempel</div>
-              <div class="demo-chat-bubble">
-                "Mas tolong revisi deck presentasi klien PT Maju sebelum Kamis jam 2 siang ya. Sekalian follow up invoice termin 2 ke bagian finance besok pagi, ini urgent soalnya."
-              </div>
-              <div class="demo-hint">Deteksi otomatis: zona waktu WIB · 2 tugas terpisah</div>
-            </div>
-            <div class="demo-pane result">
-              <div class="demo-label">Hasil Preview Byuti (Siap Simpan)</div>
-              <div class="demo-task-card">
-                <div class="demo-task-top">
-                  <span class="prio high">HIGH</span>
-                  <span class="due">Kamis, 14:00 WIB</span>
-                </div>
-                <strong>Revisi deck presentasi klien PT Maju</strong>
-                <span class="tags">#klien #presentasi</span>
-              </div>
-              <div class="demo-task-card">
-                <div class="demo-task-top">
-                  <span class="prio urgent">URGENT</span>
-                  <span class="due">Besok, 09:00 WIB</span>
-                </div>
-                <strong>Follow up invoice termin 2 ke finance</strong>
-                <span class="tags">#finance #invoice</span>
-              </div>
+            <div
+              class="tablist"
+              role="tablist"
+              aria-label="Simulasi alur kerja Byuti"
+            >
+              <button
+                bind:this={pasteTabEl}
+                type="button"
+                id="tab-paste"
+                role="tab"
+                aria-selected={sampleTab === 'paste'}
+                tabindex={sampleTab === 'paste' ? 0 : -1}
+                onclick={() => selectTab('paste')}
+                onkeydown={handleTabKeydown}
+              >
+                Smart Paste WA
+              </button>
+              <button
+                bind:this={reportTabEl}
+                type="button"
+                id="tab-report"
+                role="tab"
+                aria-selected={sampleTab === 'report'}
+                tabindex={sampleTab === 'report' ? 0 : -1}
+                onclick={() => selectTab('report')}
+                onkeydown={handleTabKeydown}
+              >
+                Laporan Instan
+              </button>
             </div>
           </div>
-        {:else}
-          <div class="demo-grid">
-            <div class="demo-pane">
-              <div class="demo-label">Parameter Laporan</div>
-              <div class="demo-params">
-                <div><span>Periode:</span> <strong>Minggu Ini</strong></div>
-                <div><span>Format:</span> <strong>WhatsApp Ringkas</strong></div>
-                <div><span>Sumber:</span> <strong>5 Tugas Selesai + 2 Berjalan</strong></div>
+
+          <div class="demo-panels-stage">
+            <div
+              role="tabpanel"
+              aria-labelledby="tab-paste"
+              tabindex={sampleTab === 'paste' ? 0 : undefined}
+              hidden={sampleTab === 'paste' ? undefined : ('until-found' as unknown as boolean)}
+              onbeforematch={() => selectTab('paste')}
+            >
+              <div class="demo-grid">
+                <div class="demo-pane">
+                  <div class="demo-label">Chat Ditempel</div>
+                  <blockquote class="demo-chat-bubble">
+                    "Mas tolong revisi deck PT Maju sebelum Kamis jam 2 siang ya. Sekalian follow up
+                    invoice termin 2 besok pagi, ini urgent."
+                  </blockquote>
+                  <p class="demo-hint">Deteksi otomatis: WIB · 2 tugas terpisah</p>
+                </div>
+
+                <div class="demo-pane result">
+                  <div class="demo-label">Preview Siap Simpan</div>
+                  <div class="demo-task-card">
+                    <div class="demo-task-top">
+                      <span class="prio high">HIGH</span>
+                      <span class="due">Kamis, 14:00 WIB</span>
+                    </div>
+                    <strong>Revisi deck PT Maju</strong>
+                    <span class="tags">#klien #presentasi</span>
+                  </div>
+                  <div class="demo-task-card">
+                    <div class="demo-task-top">
+                      <span class="prio urgent">URGENT</span>
+                      <span class="due">Besok, 09:00 WIB</span>
+                    </div>
+                    <strong>Follow up invoice termin 2</strong>
+                    <span class="tags">#finance #invoice</span>
+                  </div>
+                </div>
               </div>
-              <div class="demo-hint">Tersedia juga format Email Formal dengan subjek otomatis.</div>
             </div>
-            <div class="demo-pane result">
-              <div class="demo-label">Draft Siap Salin</div>
-              <pre class="demo-report-preview">*Update Progres Pekerjaan — Minggu Ini*
+
+            <div
+              role="tabpanel"
+              aria-labelledby="tab-report"
+              tabindex={sampleTab === 'report' ? 0 : undefined}
+              hidden={sampleTab === 'report' ? undefined : ('until-found' as unknown as boolean)}
+              onbeforematch={() => selectTab('report')}
+            >
+              <div class="demo-grid">
+                <div class="demo-pane">
+                  <div class="demo-label">Pengaturan Laporan</div>
+                  <dl class="demo-params">
+                    <div><dt>Periode</dt><dd>Minggu Ini</dd></div>
+                    <div><dt>Format</dt><dd>WhatsApp Ringkas</dd></div>
+                    <div><dt>Sumber</dt><dd>5 Selesai · 2 Berjalan</dd></div>
+                  </dl>
+                  <p class="demo-hint">Tersedia juga opsi Email Formal dengan subjek otomatis.</p>
+                </div>
+
+                <div class="demo-pane result">
+                  <div class="demo-label">Draft Siap Salin</div>
+                  <pre class="demo-report-preview">*Update Progres — Minggu Ini*
 
 ✅ *Selesai:*
-• Revisi deck presentasi klien PT Maju (disetujui)
-• Follow up invoice termin 2 ke tim finance
+• Revisi deck presentasi PT Maju (disetujui)
+• Follow up invoice termin 2 ke finance
 
-🚧 *Sedang Berjalan:*
-• Finalisasi integrasi webhook pembayaran (80%)
+🚧 *Berjalan:*
+• Finalisasi integrasi webhook (80%)
 
-Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
+Info menyusul jika ada prioritas tambahan.</pre>
+                </div>
+              </div>
             </div>
           </div>
-        {/if}
+        </div>
       </div>
     </section>
 
-    <!-- FEATURES GRID -->
+    <!-- FEATURES -->
     <section id="fitur" class="features-section">
       <div class="container">
         <div class="section-head">
-          <span class="section-tag">Fitur Unggulan</span>
-          <h2>Dirancang untuk pekerja modern, freelancer, &amp; solo builder</h2>
-          <p>
-            Setiap fitur dibuat untuk memotong waktu administrasi harian supaya energi kamu fokus pada pekerjaan inti.
-          </p>
+          <h2>Semua yang kamu butuhkan dalam satu workspace</h2>
+          <p>Dirancang agar waktu kamu habis untuk eksekusi, bukan administrasi tracker.</p>
         </div>
 
         <div class="features-grid">
           {#each features as feat}
             <article class="feature-card">
-              <div class="feature-top">
-                <div class="feature-icon">
-                  <Icon name={feat.icon} />
-                </div>
-                <span class="feature-badge">{feat.badge}</span>
+              <div class="feature-icon" aria-hidden="true">
+                <Icon name={feat.icon} />
               </div>
               <h3>{feat.title}</h3>
               <p>{feat.desc}</p>
@@ -319,36 +352,32 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
       </div>
     </section>
 
-    <!-- HOW IT WORKS -->
+    <!-- STEPS -->
     <section id="cara-kerja" class="steps-section">
       <div class="container">
         <div class="section-head">
-          <span class="section-tag">Cara Kerja</span>
-          <h2>Mulai tertib dalam 3 langkah singkat</h2>
+          <h2>Mulai tertib dalam 3 langkah</h2>
         </div>
 
         <div class="steps-grid">
           {#each steps as step}
-            <div class="step-card">
+            <article class="step-card">
               <span class="step-num">{step.num}</span>
               <h3>{step.title}</h3>
               <p>{step.desc}</p>
-            </div>
+            </article>
           {/each}
         </div>
       </div>
     </section>
 
-    <!-- FINAL CTA -->
+    <!-- CTA -->
     <section class="cta-section">
       <div class="container">
         <div class="cta-banner">
           <div class="cta-copy">
-            <h2>Siap punya asisten pribadi yang benar-benar membantu?</h2>
-            <p>
-              Daftar gratis dengan akun Google, pasang API key AI pilihanmu (Gemini, OpenAI, atau Claude),
-              dan rasakan kerja harian yang jauh lebih tenang dan terkendali.
-            </p>
+            <h2>Kerja lebih tenang tanpa catatan tercecer</h2>
+            <p>Masuk gratis dengan Google dan hubungkan API key AI pilihanmu kapan saja.</p>
           </div>
           <div class="cta-actions">
             <a href="/login" class="btn-primary large">Mulai Sekarang Gratis →</a>
@@ -364,26 +393,26 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
 
 <style>
   .landing-page {
-    min-height: 100vh;
+    min-block-size: 100dvb;
     background: var(--bg);
     color: var(--text);
   }
 
   .container {
-    max-width: 1160px;
-    margin: 0 auto;
-    padding: 0 24px;
+    max-inline-size: 1120px;
+    margin-inline: auto;
+    padding-inline: 24px;
   }
 
   /* HERO */
   .hero-section {
-    padding: 56px 0 64px;
+    padding-block: 48px 56px;
   }
 
   .hero-grid {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 44px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 40px;
     align-items: center;
   }
 
@@ -391,26 +420,26 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 6px 12px;
+    padding: 5px 12px;
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 12.5px;
     font-weight: 700;
-    margin-bottom: 18px;
+    margin-block-end: 16px;
   }
 
   .eyebrow :global(.eyebrow-icon) {
-    width: 14px;
-    height: 14px;
+    inline-size: 14px;
+    block-size: 14px;
   }
 
   .hero-copy h1 {
     font-family: var(--font-display);
-    font-size: clamp(32px, 4.2vw, 48px);
+    font-size: clamp(32px, 4.1vw, 46px);
     line-height: 1.13;
     letter-spacing: -0.03em;
-    margin: 0 0 18px;
+    margin: 0 0 14px;
   }
 
   .hero-copy h1 .highlight {
@@ -419,25 +448,25 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .hero-lead {
-    font-size: 16.5px;
-    line-height: 1.65;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--text-soft);
-    margin: 0 0 26px;
-    max-width: 58ch;
+    margin: 0 0 24px;
+    max-inline-size: 50ch;
   }
 
   .hero-cta-row {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 22px;
+    margin-block-end: 20px;
   }
 
   .btn-primary {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 13px 22px;
+    padding: 12px 20px;
     border-radius: 12px;
     background: var(--accent);
     color: #fff;
@@ -455,14 +484,13 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .btn-primary.large {
-    padding: 14px 26px;
-    font-size: 15.5px;
+    padding: 13px 24px;
   }
 
   .btn-secondary {
     display: inline-flex;
     align-items: center;
-    padding: 13px 20px;
+    padding: 12px 18px;
     border-radius: 12px;
     background: var(--surface);
     color: var(--text);
@@ -479,12 +507,22 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .trust-pills {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 18px;
+    flex-wrap: balance;
+    gap: 8px 18px;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-soft);
+  }
+
+  .trust-pills li::before {
+    content: '✓ ';
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .hero-visual {
@@ -493,169 +531,103 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .portrait-frame {
-    position: relative;
-    width: 100%;
-    max-width: 420px;
+    margin: 0;
+    inline-size: 100%;
+    max-inline-size: 380px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 12px;
+    border-radius: 22px;
+    padding: 10px;
     box-shadow: var(--shadow-md);
   }
 
   .portrait-frame img {
     display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 16px;
-  }
-
-  .floating-quote {
-    margin-top: -32px;
-    margin-left: 14px;
-    margin-right: 14px;
-    position: relative;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 640 / 720;
     border-radius: 14px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    box-shadow: var(--shadow-md);
   }
 
-  .quote-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--accent);
-    color: #fff;
-    font-family: var(--font-display);
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .quote-title {
-    margin: 0 0 2px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .quote-sub {
-    margin: 0;
-    font-size: 12px;
-    color: var(--text-soft);
-    line-height: 1.4;
-  }
-
-  /* SHARED SECTION HEAD */
+  /* SHARED HEAD */
   .section-head {
-    max-width: 680px;
-    margin: 0 auto 36px;
+    max-inline-size: 620px;
+    margin: 0 auto 28px;
     text-align: center;
-  }
-
-  .section-tag {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 10px;
   }
 
   .section-head h2 {
     font-family: var(--font-display);
-    font-size: clamp(24px, 3vw, 34px);
+    font-size: clamp(23px, 2.8vw, 32px);
     line-height: 1.2;
     letter-spacing: -0.02em;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
   }
 
   .section-head p {
     margin: 0;
-    font-size: 15.5px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.55;
     color: var(--text-soft);
   }
 
   /* COMPARE */
   .compare-section {
-    padding: 56px 0;
-    border-top: 1px solid var(--border);
+    padding-block: 48px;
+    border-block-start: 1px solid var(--border);
     background: var(--surface-subtle);
   }
 
   .compare-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
   }
 
   .compare-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 26px;
+    border-radius: 16px;
+    padding: 22px 24px;
   }
 
-  .compare-card.good {
+  .compare-card.highlight-card {
     border-color: var(--accent);
     box-shadow: var(--shadow-sm);
   }
 
-  .compare-badge {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 8px;
-    background: var(--surface-subtle);
-    color: var(--text-soft);
-    margin-bottom: 12px;
-  }
-
-  .compare-badge.accent {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
   .compare-card h3 {
     font-family: var(--font-display);
-    font-size: 20px;
-    margin: 0 0 14px;
+    font-size: 18px;
+    margin: 0 0 12px;
+  }
+
+  .compare-card.highlight-card h3 {
+    color: var(--accent);
   }
 
   .compare-card ul {
     margin: 0;
-    padding-left: 18px;
+    padding-inline-start: 18px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    font-size: 14.5px;
-    line-height: 1.55;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.5;
     color: var(--text-soft);
   }
 
-  /* SHOWCASE */
+  /* SHOWCASE TABS */
   .showcase-section {
-    padding: 64px 0;
+    padding-block: 52px;
   }
 
   .showcase-box {
+    container: showcase / inline-size;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 28px;
+    border-radius: 20px;
+    padding: 26px;
     box-shadow: var(--shadow-sm);
   }
 
@@ -665,57 +637,88 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 24px;
+    margin-block-end: 20px;
   }
 
   .showcase-header h2 {
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+
+  .showcase-sub {
     margin: 0;
+    font-size: 13.5px;
+    color: var(--text-soft);
   }
 
-  .tab-switch {
-    display: inline-flex;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 4px;
+  .tablist {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 4px;
+    border-block-end: 1px solid var(--border);
   }
 
-  .tab-switch button {
+  .tablist [role='tab'] {
+    position: relative;
+    flex: none;
     border: none;
     background: transparent;
     color: var(--text-soft);
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 9px;
+    padding: 10px 14px 12px;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: color 0.15s ease;
   }
 
-  .tab-switch button.active {
-    background: var(--surface);
+  .tablist [role='tab']:hover {
+    color: var(--text);
+  }
+
+  .tablist [role='tab'][aria-selected='true'] {
     color: var(--accent);
-    box-shadow: var(--shadow-sm);
+  }
+
+  .tablist [role='tab'][aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 2.5px solid var(--accent);
+  }
+
+  .demo-panels-stage {
+    display: grid;
+  }
+
+  .demo-panels-stage > [role='tabpanel'] {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
   }
 
   .demo-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @container showcase (inline-size < 680px) {
+    .demo-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   .demo-pane {
     background: var(--surface-subtle);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+    min-inline-size: 0;
   }
 
   .demo-pane.result {
@@ -723,7 +726,7 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .demo-label {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -731,16 +734,18 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .demo-chat-bubble {
+    margin: 0;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px;
-    font-size: 14px;
-    line-height: 1.55;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
     color: var(--text);
   }
 
   .demo-hint {
+    margin: 0;
     font-size: 12.5px;
     color: var(--text-soft);
     font-weight: 500;
@@ -750,17 +755,17 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 11px 13px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
   }
 
   .demo-task-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .prio {
@@ -785,7 +790,7 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .demo-task-card strong {
-    font-size: 14px;
+    font-size: 13.5px;
   }
 
   .tags {
@@ -795,13 +800,14 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   }
 
   .demo-params {
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px;
+    padding: 12px 14px;
     font-size: 13.5px;
   }
 
@@ -811,8 +817,13 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     gap: 12px;
   }
 
-  .demo-params span {
+  .demo-params dt {
     color: var(--text-soft);
+  }
+
+  .demo-params dd {
+    margin: 0;
+    font-weight: 600;
   }
 
   .demo-report-preview {
@@ -820,161 +831,148 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px;
+    padding: 12px 14px;
     font-family: var(--font-body);
-    font-size: 13px;
-    line-height: 1.55;
+    font-size: 12.5px;
+    line-height: 1.5;
     white-space: pre-wrap;
     color: var(--text);
   }
 
   /* FEATURES */
   .features-section {
-    padding: 56px 0 64px;
-    border-top: 1px solid var(--border);
+    padding-block: 48px 56px;
+    border-block-start: 1px solid var(--border);
   }
 
   .features-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
   }
 
   .feature-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 22px;
-    transition: border-color 0.15s ease, transform 0.15s ease;
-  }
-
-  .feature-card:hover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-  }
-
-  .feature-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
+    padding: 20px;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: 8px;
+    min-inline-size: 0;
   }
 
   .feature-icon {
-    width: 38px;
-    height: 38px;
+    inline-size: 36px;
+    block-size: 36px;
     border-radius: 10px;
     background: var(--accent-soft);
     color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
+    margin-block-end: 4px;
   }
 
   .feature-icon :global(svg) {
-    width: 19px;
-    height: 19px;
-  }
-
-  .feature-badge {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--text-soft);
-    background: var(--surface-subtle);
-    padding: 4px 9px;
-    border-radius: 999px;
+    inline-size: 18px;
+    block-size: 18px;
   }
 
   .feature-card h3 {
     font-family: var(--font-display);
-    font-size: 17px;
-    margin: 0 0 8px;
+    font-size: 16.5px;
+    margin: 0;
   }
 
   .feature-card p {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.58;
+    font-size: 13.5px;
+    line-height: 1.5;
     color: var(--text-soft);
   }
 
   /* STEPS */
   .steps-section {
-    padding: 56px 0 64px;
+    padding-block: 48px 56px;
     background: var(--surface-subtle);
-    border-top: 1px solid var(--border);
+    border-block-start: 1px solid var(--border);
   }
 
   .steps-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
   }
 
   .step-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: 8px;
+    justify-items: start;
+    min-inline-size: 0;
   }
 
   .step-num {
     display: inline-block;
     font-family: var(--font-display);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     color: var(--accent);
     background: var(--accent-soft);
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: 8px;
-    margin-bottom: 12px;
   }
 
   .step-card h3 {
     font-family: var(--font-display);
-    font-size: 18px;
-    margin: 0 0 8px;
+    font-size: 17px;
+    margin: 0;
   }
 
   .step-card p {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.58;
+    font-size: 13.5px;
+    line-height: 1.5;
     color: var(--text-soft);
   }
 
   /* CTA BANNER */
   .cta-section {
-    padding: 64px 0;
+    padding-block: 52px;
   }
 
   .cta-banner {
     background: #1e1b4b;
     color: #fff;
-    border-radius: 22px;
-    padding: 36px 34px;
+    border-radius: 20px;
+    padding: 32px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 20px;
   }
 
   .cta-copy {
-    max-width: 600px;
+    max-inline-size: 540px;
   }
 
   .cta-copy h2 {
     font-family: var(--font-display);
-    font-size: clamp(22px, 2.8vw, 30px);
-    margin: 0 0 10px;
+    font-size: clamp(22px, 2.6vw, 28px);
+    margin: 0 0 6px;
     color: #fff;
   }
 
   .cta-copy p {
     margin: 0;
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: 14.5px;
+    line-height: 1.5;
     color: #c7d2fe;
   }
 
@@ -988,7 +986,7 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
   .btn-ghost-light {
     display: inline-flex;
     align-items: center;
-    padding: 13px 18px;
+    padding: 12px 18px;
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: #fff;
@@ -1001,36 +999,25 @@ Mohon infonya jika ada prioritas tambahan. Terima kasih!</pre>
     background: rgba(255, 255, 255, 0.1);
   }
 
-  @media (max-width: 960px) {
+  @media (max-width: 900px) {
     .hero-grid,
-    .compare-grid,
-    .demo-grid,
-    .features-grid,
-    .steps-grid {
+    .compare-grid {
       grid-template-columns: 1fr;
     }
 
     .hero-section {
-      padding: 36px 0 48px;
-    }
-
-    .features-grid {
-      grid-template-columns: repeat(2, 1fr);
+      padding-block: 32px 44px;
     }
   }
 
   @media (max-width: 640px) {
     .container {
-      padding: 0 16px;
-    }
-
-    .features-grid {
-      grid-template-columns: 1fr;
+      padding-inline: 16px;
     }
 
     .showcase-box,
     .cta-banner {
-      padding: 22px 18px;
+      padding: 20px 16px;
     }
   }
 </style>

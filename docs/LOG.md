@@ -236,3 +236,14 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
   - Smoke test HTTP (`http://localhost:5174`): `/`, `/faq`, `/privacy`, `/terms`, `/sitemap.xml`, `/robots.txt`, `/images/assistant-hero.svg` → `200`; `/api/tasks` unauthenticated → `401`.
+
+### [Landing Page UX Polish & Copy Tightening] — 2026-12-02
+- **Perampingan Copy & Pengurangan Distraksi Visual (`frontend/src/lib/components/LandingPage.svelte`)**:
+  - Memangkas copy pada hero, kartu perbandingan, kartu 6 fitur, 3 langkah cara kerja, dan CTA agar ringkas, mudah dipindai dalam 1–2 kalimat per kartu, serta menghilangkan pill badge/tag berulang pada tiap section/kartu dan kartu kutipan yang menumpuk di area ilustrasi hero.
+- **Peningkatan Layout & Aksesibilitas Web Modern**:
+  - Menerapkan aksesibilitas tab (`role="tablist"`, `role="tab"`, navigasi keyboard `ArrowLeft`/`ArrowRight`/`Home`/`End`, indikator `aria-selected="true"` dengan garis bawah tanpa pergeseran dimensi, serta `hidden="until-found"` dengan `onbeforematch` pada panel simulasi).
+  - Mengubah grid kartu fitur dan langkah ke `auto-fit` dengan track baris seragam, properti logis CSS (`inline-size`, `padding-block`, `min-block-size: 100dvb`), dan `@container showcase` agar panel simulasi adaptif.
+- **Verifikasi**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
+  - `docker exec asisten_frontend npm run build`: **lulus (`✔ done`)**.

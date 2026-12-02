@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createSupabaseBrowserClient } from '$lib/supabase/client';
-  import Icon from '$lib/components/Icon.svelte';
+  import BrandLogo from '$lib/components/BrandLogo.svelte';
 
   let { data } = $props();
   let isSigningIn = $state(false);
@@ -30,14 +30,17 @@
 </script>
 
 <svelte:head>
-  <title>Masuk | Asisten Tugas Pribadi</title>
+  <title>Masuk | Byuti — Asisten Tugas Harian</title>
+  <meta name="description" content="Masuk ke Byuti dengan akun Google untuk mengelola tugas dari WA/email, radar deadline, dan laporan instan atasan." />
 </svelte:head>
 
 <div class="login-shell">
+  <div class="login-top">
+    <a href="/" class="back-link">← Kembali ke Beranda</a>
+  </div>
   <main class="login-card">
-    <div class="brand-badge">
-      <Icon name="sparkle" />
-      <span>Personal Chief of Staff</span>
+    <div class="brand-row">
+      <BrandLogo size={36} subtitle="Personal AI Chief of Staff" />
     </div>
 
     <h1>Asisten Tugas Harian yang Satset</h1>
@@ -67,7 +70,8 @@
     </button>
 
     <p class="footnote">
-      Data tugas, profil asisten, dan riwayat briefing Anda tersinkron aman antar perangkat.
+      Data tugas, profil asisten, dan riwayat briefing Anda tersinkron aman antar perangkat. Dengan masuk, Anda menyetujui
+      <a href="/terms">Ketentuan Layanan</a> dan <a href="/privacy">Kebijakan Privasi</a> Byuti.
     </p>
   </main>
 </div>
@@ -76,10 +80,28 @@
   .login-shell {
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 14px;
     padding: 24px;
     box-sizing: border-box;
+  }
+
+  .login-top {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .back-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft);
+    text-decoration: none;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
   }
 
   .login-card {
@@ -92,22 +114,8 @@
     box-shadow: var(--shadow-md);
   }
 
-  .brand-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 5px 11px;
-    border-radius: 999px;
-    margin-bottom: 16px;
-  }
-
-  .brand-badge :global(svg) {
-    width: 14px;
-    height: 14px;
+  .brand-row {
+    margin-bottom: 18px;
   }
 
   h1 {
@@ -192,6 +200,16 @@
     text-align: center;
     font-size: 12px;
     color: var(--text-faint);
-    line-height: 1.45;
+    line-height: 1.5;
+  }
+
+  .footnote a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .footnote a:hover {
+    text-decoration: underline;
   }
 </style>

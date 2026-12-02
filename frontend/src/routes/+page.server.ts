@@ -5,7 +5,10 @@ import type { UserProfile } from '$lib/types';
 export const load: PageServerLoad = async ({ locals }) => {
   const { user } = await locals.safeGetSession();
   if (!user) {
-    throw redirect(303, '/login');
+    return {
+      user: null,
+      profile: null
+    };
   }
 
   let { data: profile } = await locals.supabase

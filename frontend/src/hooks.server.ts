@@ -3,7 +3,19 @@ import { json, redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 
-const PUBLIC_PATHS = ['/login', '/auth/callback', '/auth/logout', '/api/ping'];
+const PUBLIC_PATHS = [
+  '/',
+  '/login',
+  '/faq',
+  '/privacy',
+  '/terms',
+  '/sitemap.xml',
+  '/robots.txt',
+  '/images',
+  '/auth/callback',
+  '/auth/logout',
+  '/api/ping'
+];
 
 export const handle: Handle = async ({ event, resolve }) => {
   const supabaseUrl = env.SUPABASE_URL || publicEnv.PUBLIC_SUPABASE_URL;
@@ -42,7 +54,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   };
 
   const { pathname } = event.url;
-  const isPublicPath = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublicPath = PUBLIC_PATHS.some((p) =>
+    p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`)
+  );
 
   const { user } = await event.locals.safeGetSession();
 

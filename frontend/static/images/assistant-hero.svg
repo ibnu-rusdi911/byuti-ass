@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" fill="none">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="640" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F6F2" />
+      <stop offset="100%" stop-color="#EEECE4" />
+    </linearGradient>
+    <linearGradient id="halo" x1="160" y1="90" x2="500" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0E7FF" stop-opacity="0.9" />
+      <stop offset="60%" stop-color="#FEF3C7" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#F7F6F2" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="blazer" x1="220" y1="360" x2="430" y2="660" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA" />
+      <stop offset="100%" stop-color="#272262" />
+    </linearGradient>
+    <linearGradient id="blazerLapel" x1="260" y1="360" x2="380" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#312E81" />
+      <stop offset="100%" stop-color="#1E1B4B" />
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="250" y1="140" x2="390" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#292524" />
+      <stop offset="100%" stop-color="#171412" />
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="280" y1="200" x2="360" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6C8A8" />
+      <stop offset="100%" stop-color="#E7B18E" />
+    </linearGradient>
+    <linearGradient id="amberAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1C1917" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <!-- Base warm paper backdrop -->
+  <rect width="640" height="720" rx="28" fill="url(#bgPaper)" />
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#E6E4DD" stroke-width="1">
+    <line x1="0" y1="144" x2="640" y2="144" />
+    <line x1="0" y1="288" x2="640" y2="288" />
+    <line x1="0" y1="432" x2="640" y2="432" />
+    <line x1="0" y1="576" x2="640" y2="576" />
+    <line x1="160" y1="0" x2="160" y2="720" />
+    <line x1="320" y1="0" x2="320" y2="720" />
+    <line x1="480" y1="0" x2="480" y2="720" />
+  </g>
+
+  <!-- Soft editorial halo behind subject -->
+  <circle cx="320" cy="330" r="225" fill="url(#halo)" />
+  <circle cx="320" cy="330" r="185" stroke="#4338CA" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 8" />
+
+  <!-- Back hair silhouette -->
+  <path d="M236 276C236 202 269 162 320 162C371 162 404 202 404 276C404 328 394 362 380 384C364 368 276 368 260 384C246 362 236 328 236 276Z" fill="url(#hairGrad)" />
+
+  <!-- Neck & shoulders under crisp white blouse -->
+  <path d="M294 334H346V394C346 408 294 408 294 394V334Z" fill="#E4A984" />
+  <path d="M296 348C310 356 330 356 344 348V336H296V348Z" fill="#D5956F" opacity="0.45" />
+
+  <!-- Crisp cream-white inner top -->
+  <path d="M238 408C254 388 286 382 320 382C354 382 386 388 402 408L392 612H248L238 408Z" fill="#FFFFFF" />
+  <path d="M286 384C298 412 342 412 354 384" stroke="#E7E5DF" stroke-width="2" fill="none" />
+
+  <!-- Tailored indigo smart-casual blazer -->
+  <path d="M180 656L208 456C215 416 244 392 284 384L306 494L320 518L334 494L356 384C396 392 425 416 432 456L460 656H180Z" fill="url(#blazer)" />
+  <!-- Blazer lapels -->
+  <path d="M284 384L262 440L280 452L268 474L320 538L302 450L284 384Z" fill="url(#blazerLapel)" />
+  <path d="M356 384L378 440L360 452L372 474L320 538L338 450L356 384Z" fill="url(#blazerLapel)" />
+
+  <!-- Subtle gold lapel pin (Byuti sparkle) -->
+  <path d="M368 465L371 472L378 475L371 478L368 485L365 478L358 475L365 472L368 465Z" fill="url(#amberAccent)" />
+
+  <!-- Ears & minimal pearl/gold stud -->
+  <ellipse cx="258" cy="278" rx="9" ry="15" fill="#EAB593" />
+  <circle cx="256" cy="288" r="3.5" fill="#FDE68A" />
+  <ellipse cx="382" cy="278" rx="9" ry="15" fill="#EAB593" />
+  <circle cx="384" cy="288" r="3.5" fill="#FDE68A" />
+
+  <!-- Face -->
+  <path d="M261 258C261 214 286 190 320 190C354 190 379 214 379 258C379 308 355 349 320 349C285 349 261 308 261 258Z" fill="url(#skinGrad)" />
+
+  <!-- Subtle warm cheek blush -->
+  <ellipse cx="286" cy="292" rx="13" ry="7" fill="#F4846F" opacity="0.22" />
+  <ellipse cx="354" cy="292" rx="13" ry="7" fill="#F4846F" opacity="0.22" />
+
+  <!-- Eyebrows -->
+  <path d="M280 250C288 244 299 244 307 248" stroke="#292524" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M333 248C341 244 352 244 360 250" stroke="#292524" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Expressive warm eyes -->
+  <ellipse cx="294" cy="268" rx="6.5" ry="7.5" fill="#1C1917" />
+  <circle cx="296" cy="265.5" r="2.2" fill="#FFFFFF" />
+  <ellipse cx="346" cy="268" rx="6.5" ry="7.5" fill="#1C1917" />
+  <circle cx="348" cy="265.5" r="2.2" fill="#FFFFFF" />
+  <path d="M284 264C289 259 299 259 304 264" stroke="#1C1917" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M336 264C341 259 351 259 356 264" stroke="#1C1917" stroke-width="2.4" stroke-linecap="round" />
+
+  <!-- Delicate nose -->
+  <path d="M320 270V292C320 296 315 298 313 297" stroke="#C98A65" stroke-width="2.4" stroke-linecap="round" />
+
+  <!-- Warm confident smile -->
+  <path d="M299 309C308 320 332 320 341 309" stroke="#B5594B" stroke-width="3" stroke-linecap="round" />
+  <path d="M303 311C311 321 329 321 337 311C332 315 308 315 303 311Z" fill="#FFFFFF" />
+
+  <!-- Front hair framing face cleanly (tucked behind right ear) -->
+  <path d="M255 262C255 212 282 178 326 178C367 178 390 212 388 264C386 244 373 216 344 210C318 225 288 232 267 248C262 252 259 258 255 262Z" fill="url(#hairGrad)" />
+  <!-- Soft hair shine arc -->
+  <path d="M286 196C305 186 336 186 355 196" stroke="#57534E" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+
+  <!-- Left arm & hand holding sleek workspace tablet -->
+  <path d="M206 498L192 566C190 584 204 598 224 598H278L278 566H230L238 504L206 498Z" fill="#3730A3" />
+  <path d="M434 498L448 566C450 584 436 598 416 598H376L376 566H410L402 504L434 498Z" fill="#3730A3" />
+
+  <!-- Sleek Minimalist Tablet held in front -->
+  <g filter="url(#softShadow)">
+    <rect x="234" y="488" width="172" height="128" rx="14" fill="#1C1917" />
+    <rect x="242" y="496" width="156" height="112" rx="9" fill="#FFFFFF" />
+    <!-- Mini dashboard bars inside tablet -->
+    <rect x="254" y="508" width="48" height="8" rx="4" fill="#4338CA" />
+    <rect x="364" y="508" width="22" height="8" rx="4" fill="#FEF3C7" />
+    <rect x="254" y="526" width="132" height="22" rx="6" fill="#F7F6F2" stroke="#E5E4DF" stroke-width="1" />
+    <circle cx="266" cy="537" r="4" fill="#16A34A" />
+    <rect x="276" y="534" width="66" height="6" rx="3" fill="#44403C" />
+    <rect x="254" y="555" width="132" height="22" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1" />
+    <circle cx="266" cy="566" r="4" fill="#4338CA" />
+    <rect x="276" y="563" width="84" height="6" rx="3" fill="#312E81" />
+    <rect x="254" y="584" width="84" height="14" rx="7" fill="#F59E0B" opacity="0.22" />
+    <rect x="264" y="589" width="54" height="4" rx="2" fill="#B45309" />
+  </g>
+
+  <!-- Subtle finger grips on tablet sides -->
+  <rect x="225" y="544" width="18" height="26" rx="8" fill="#EAB593" />
+  <rect x="397" y="544" width="18" height="26" rx="8" fill="#EAB593" />
+
+  <!-- Floating clean productivity pill cards around portrait -->
+  <g filter="url(#softShadow)">
+    <rect x="42" y="168" width="166" height="58" rx="14" fill="#FFFFFF" stroke="#E5E4DF" stroke-width="1.5" />
+    <rect x="54" y="181" width="32" height="32" rx="9" fill="#EEF2FF" />
+    <path d="M64 197L68 201L77 192" stroke="#4338CA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="96" y="184" width="88" height="8" rx="4" fill="#1C1917" />
+    <rect x="96" y="198" width="64" height="6" rx="3" fill="#78716C" />
+  </g>
+
+  <g filter="url(#softShadow)">
+    <rect x="430" y="138" width="170" height="60" rx="14" fill="#FFFFFF" stroke="#E5E4DF" stroke-width="1.5" />
+    <rect x="442" y="152" width="32" height="32" rx="9" fill="#FEF3C7" />
+    <path d="M458 158L460.5 164.5L467 167L460.5 169.5L458 176L455.5 169.5L449 167L455.5 164.5L458 158Z" fill="#D97706" />
+    <rect x="484" y="155" width="96" height="8" rx="4" fill="#1C1917" />
+    <rect x="484" y="170" width="70" height="6" rx="3" fill="#B45309" opacity="0.7" />
+  </g>
+
+  <g filter="url(#softShadow)">
+    <rect x="442" y="394" width="162" height="54" rx="14" fill="#FFFFFF" stroke="#E5E4DF" stroke-width="1.5" />
+    <circle cx="464" cy="421" r="11" fill="#DCFCE7" />
+    <path d="M459.5 421L462.5 424L469 417.5" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="484" y="411" width="94" height="7" rx="3.5" fill="#1C1917" />
+    <rect x="484" y="424" width="66" height="6" rx="3" fill="#15803D" opacity="0.7" />
+  </g>
+
+  <!-- Floating geometric sparkle dots -->
+  <circle cx="110" cy="360" r="6" fill="#F59E0B" opacity="0.7" />
+  <circle cx="534" cy="316" r="5" fill="#4338CA" opacity="0.45" />
+  <path d="M138 286L141 294L149 297L141 300L138 308L135 300L127 297L135 294L138 286Z" fill="#4338CA" opacity="0.6" />
+</svg>

@@ -218,3 +218,21 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
   - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
   - Smoke test HTTP (`http://localhost:5174`): `POST /api/test-ai` unauthenticated → `401`, `POST /api/transcribe` unauthenticated → `401`, `GET /api/ping` → `200`.
+
+### [Public Website Essentials — Brand, Landing Page, Legal & SEO] — 2026-12-02
+- **Branding & Favicon**:
+  - Memperbarui `frontend/static/favicon.svg` & `frontend/src/lib/assets/favicon.svg` dengan ikon squircle Indigo (`#4F46E5`→`#312E81`) monogram `"B"` dan emblem sparkle Amber (`#FDE68A`→`#F59E0B`).
+  - Menambahkan `frontend/src/lib/components/BrandLogo.svelte`, `PublicHeader.svelte`, dan `PublicFooter.svelte`.
+  - Menambahkan ilustrasi editorial vektor asisten pribadi di `frontend/static/images/assistant-hero.svg` (menggunakan ilustrasi SVG khusus karena endpoint generator gambar AI sempat mengalami kapasitas server penuh / HTTP 503).
+- **Landing Page & Routing Publik**:
+  - Memisahkan workspace terautentikasi ke `frontend/src/lib/components/WorkspaceApp.svelte` dan membuat `frontend/src/lib/components/LandingPage.svelte` (copy promotable Bahasa Indonesia untuk pekerja mandiri & freelancer, perbandingan Kanban biasa vs Byuti, simulasi interaktif Smart Paste WA & Laporan Instan, 6 fitur unggulan, 3 langkah cara kerja, dan CTA Google OAuth).
+  - Memperbarui `frontend/src/hooks.server.ts`, `frontend/src/routes/+page.server.ts`, dan `frontend/src/routes/+page.svelte` agar `/` menyajikan Landing Page saat belum login dan langsung memuat Workspace saat sudah login (endpoint `/api/*` selain `/api/ping` tetap terproteksi `401`).
+  - Memperbarui `frontend/src/routes/login/+page.svelte` dengan `BrandLogo` serta tautan ke Beranda, `/terms`, dan `/privacy`.
+- **Halaman Legal, FAQ & SEO**:
+  - Membuat `frontend/src/routes/faq/+page.svelte` (lengkap dengan schema JSON-LD `FAQPage`), `frontend/src/routes/privacy/+page.svelte`, dan `frontend/src/routes/terms/+page.svelte`.
+  - Menambahkan metadata Open Graph, Twitter Card, canonical URL, schema `SoftwareApplication` di `LandingPage.svelte`, memperbarui `frontend/static/robots.txt`, serta membuat `frontend/src/routes/sitemap.xml/+server.ts`.
+- **Verifikasi**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - Smoke test HTTP (`http://localhost:5174`): `/`, `/faq`, `/privacy`, `/terms`, `/sitemap.xml`, `/robots.txt`, `/images/assistant-hero.svg` → `200`; `/api/tasks` unauthenticated → `401`.

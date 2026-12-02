@@ -6,7 +6,7 @@
 
 <header class="pub-nav">
   <div class="pub-nav-inner">
-    <a href="/" class="brand-link" aria-label="Beranda Byuti">
+    <a href="/" class="brand-link" aria-label="Beranda Hava">
       <BrandLogo size={34} />
     </a>
 
@@ -70,7 +70,8 @@
   }
 
   @media (max-width: 760px) {
-    .pub-nav-inner { padding: 12px 16px; }
-    .pub-links { display: none; }
+    .pub-nav-inner { padding: 12px 16px; gap: 10px; }
+    .pub-links { gap: 14px; }
+    .pub-links a:not([href='/faq']) { display: none; }
   }
 </style>

@@ -253,3 +253,18 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Dashboard (`WorkspaceApp.svelte`, `AssistantHub.svelte`, `UrgencyRadar.svelte`)**: Menambahkan emblem `BrandLogo` di topbar workspace, menyederhanakan teks status dan empty state agar lebih ringkas, serta menyamakan tooltip `data-tooltip` pada tombol tambah tugas di Radar Prioritas.
 - **Kanban (`BoardView.svelte`)**: Menghapus sub-teks ganda di header tiap kolom, menambahkan feedback visual `drag-over` saat menyeret kartu antar kolom, serta menerapkan `overscroll-behavior: contain` dan `scrollbar-gutter: stable` pada area gulir daftar tugas.
 - **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), dan `npm run build` (`@sveltejs/adapter-cloudflare`, **lulus `✔ done`**).
+
+### [Rebrand ke Hava & Polish Seluruh Halaman/Modal] — 2026-12-02
+- **Identitas & Logo Baru (`Hava`)**:
+  - Memperbarui monogram logo & favicon di `BrandLogo.svelte`, `frontend/static/favicon.svg`, dan `frontend/src/lib/assets/favicon.svg` menjadi monogram geometris huruf **"H"** dengan garis lintang bergelombang udara + sparkle Amber di dalam squircle Indigo.
+  - Memperbarui penyebutan merek di `LandingPage.svelte`, `PublicHeader.svelte`, `PublicFooter.svelte`, `routes/login/+page.svelte`, `routes/faq/+page.svelte`, `routes/privacy/+page.svelte`, `routes/terms/+page.svelte`, `WorkspaceApp.svelte` (dengan migrasi pembacaan `hava_byok_keys ?? byuti_byok_keys` di `localStorage`), `SettingsModal.svelte`, `static/images/assistant-hero.svg`, dan `backend/src/prompts.test.ts`.
+- **Konsistensi UI/UX Seluruh Halaman, Modal & Drawer**:
+  - Menyelaraskan halaman publik `/faq`, `/privacy`, dan `/terms` (menghapus pill `.eyebrow` berulang, merapikan copy, dan menjaga tautan `/faq` tetap tampil di navbar mobile `PublicHeader.svelte`).
+  - Memperbarui `ReportGeneratorModal.svelte` (tab aksesibel `role="tablist"`/`aria-selected` + status tombol `Tersalin`), `TaskDetailModal.svelte` (format log WIB via `formatDateTimeTz`), `SettingsModal.svelte` (label & hint lebih ringkas), serta `app.css` (`overscroll-behavior: contain` dan `scrollbar-gutter: stable` pada modal dan drawer penyimpanan/notifikasi).
+- **Hasil Verifikasi Akhir**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
+  - `docker exec asisten_backend npm test`: **2 files, 10 tests passed**.
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - Smoke test HTTP (`http://localhost:5174`): `/`, `/login`, `/faq`, `/privacy`, `/terms`, `/favicon.svg` → `200`; `/api/tasks` → `401`.

@@ -165,7 +165,7 @@
 
   $effect(() => {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('byuti_byok_keys', JSON.stringify(byokKeys));
+      localStorage.setItem('hava_byok_keys', JSON.stringify(byokKeys));
     }
   });
 
@@ -853,7 +853,8 @@
   }
 
   onMount(() => {
-    const savedKeys = localStorage.getItem('byuti_byok_keys');
+    const savedKeys =
+      localStorage.getItem('hava_byok_keys') ?? localStorage.getItem('byuti_byok_keys');
     if (savedKeys) {
       try {
         byokKeys = { ...byokKeys, ...JSON.parse(savedKeys) };
@@ -916,7 +917,7 @@
 <div class="app-shell">
   <header class="topbar">
     <div class="brand-area">
-      <a href="/" class="brand-badge-link" data-tooltip="Beranda Byuti" data-tooltip-pos="bottom-start" aria-label="Beranda Byuti">
+      <a href="/" class="brand-badge-link" data-tooltip="Beranda Hava" data-tooltip-pos="bottom-start" aria-label="Beranda Hava">
         <BrandLogo size={30} showText={false} />
       </a>
       <div>

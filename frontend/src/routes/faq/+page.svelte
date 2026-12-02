@@ -6,28 +6,28 @@
 
   const faqs = [
     {
-      q: 'Apa bedanya Byuti dengan Trello, Notion, atau Jira?',
-      a: 'Trello dan Jira dibuat untuk kolaborasi tim. Byuti dibuat khusus untuk asisten pribadimu sendiri: kamu cukup tempel chat WA atau email yang berantakan, bicara lewat mikrofon, atau tanya deadline — Byuti otomatis merapikan prioritas, mengingatkan tenggat, dan menyiapkan laporan siap kirim untuk atasan atau klien.'
+      q: 'Apa bedanya Hava dengan Trello, Notion, atau Jira?',
+      a: 'Trello dan Jira dirancang untuk koordinasi tim. Hava fokus sebagai asisten pribadi: tempel chat WA atau email, rekam suara, dan biarkan Hava merapikan prioritas WIB serta menyiapkan laporan atasan.'
     },
     {
       q: 'Bagaimana cara kerja Smart Paste WA / Email?',
-      a: 'Saat kamu menempel pesan panjang (atau klik mode Paste WA / Email), AI akan membaca konteks, mengenali siapa pengirim/kliennya, mengekstrak satu atau beberapa tugas sekaligus beserta deadline WIB (GMT+7), lalu menampilkan kartu Preview agar kamu bisa mengecek dan mengedit sebelum disimpan.'
+      a: 'Tempel pesan panjang ke kolom chat, lalu AI mengekstrak judul, pengirim, deadline WIB (GMT+7), dan checklist ke kartu Preview agar bisa dicek sebelum disimpan.'
     },
     {
       q: 'Apakah aplikasi ini gratis? Bagaimana sistem API Key (BYOK)?',
-      a: 'Untuk Gemini default, tersedia mode hosted bawaan untuk mencoba langsung. Jika ingin memakai kuota pribadi tanpa batas dari server atau memakai model OpenAI GPT / Anthropic Claude, kamu cukup memasukkan API Key milikmu sendiri (Bring Your Own Key / BYOK) di menu Pengaturan.'
+      a: 'Gemini bawaan tersedia langsung untuk dicoba. Untuk memakai kuota pribadimu atau model OpenAI GPT / Anthropic Claude, cukup isi API Key sendiri (BYOK) di Pengaturan.'
     },
     {
       q: 'Apakah API Key BYOK saya aman?',
-      a: 'API Key BYOK disimpan secara lokal di browser perangkatmu (localStorage), bukan di database server, dan tidak pernah dicatat ke log. Selain itu, seluruh tampilan Markdown dilindungi sanitasi anti-XSS (DOMPurify).'
+      a: 'API Key disimpan lokal di browser (localStorage), tidak pernah masuk database atau log server, dan seluruh tampilan Markdown terlindungi sanitasi anti-XSS.'
     },
     {
-      q: 'Bisakah asisten ini dipakai di HP (Android / iPhone)?',
-      a: 'Bisa. Antarmuka Byuti didesain ringan tanpa efek blur berat sehingga responsif dan cepat di browser HP. Fitur input suara juga mendukung perekaman audio fallback (MediaRecorder) untuk iPhone Safari dan Firefox.'
+      q: 'Bisakah Hava dipakai dari HP (Android / iPhone)?',
+      a: 'Bisa. Antarmuka dirancang ringan dan cepat di browser seluler, lengkap dengan perekam audio fallback untuk Safari iPhone maupun Firefox.'
     },
     {
-      q: 'Bisakah saya membuat laporan mendadak kalau tiba-tiba ditanya atasan?',
-      a: 'Ya! Klik tombol "Laporan Atasan", pilih periode (Hari Ini, Mingguan, atau filter Klien/Tag tertentu), lalu Byuti akan menghasilkan dua format siap copy sekaligus: ringkas bergaya WhatsApp dan formal bergaya Email.'
+      q: 'Bagaimana cara membuat laporan mendadak untuk atasan atau klien?',
+      a: 'Klik "Laporan Atasan", pilih cakupan waktu atau klien, lalu Hava menyusun draf format WhatsApp ringkas dan Email formal siap salin.'
     }
   ];
 
@@ -46,10 +46,10 @@
 </script>
 
 <svelte:head>
-  <title>FAQ — Pertanyaan Umum | Byuti AI Personal Assistant</title>
+  <title>FAQ — Pertanyaan Umum | Hava Personal AI</title>
   <meta
     name="description"
-    content="Jawaban atas pertanyaan seputar Byuti: Smart Paste WhatsApp & Email, keamanan BYOK API Key, laporan atasan instan, dan dukungan mobile."
+    content="Jawaban singkat seputar Hava: Smart Paste WhatsApp & Email, keamanan BYOK API Key, laporan atasan instan, dan dukungan mobile."
   />
   {@html `<script type="application/ld+json">${faqSchema}</script>`}
 </svelte:head>
@@ -58,9 +58,8 @@
 
 <main class="doc-shell">
   <div class="doc-header">
-    <span class="eyebrow">Pusat Bantuan</span>
-    <h1>Pertanyaan yang Sering Diajukan (FAQ)</h1>
-    <p>Semua hal penting tentang cara kerja Byuti, keamanan data, dan opsi API Key pribadi.</p>
+    <h1>Pertanyaan yang Sering Diajukan</h1>
+    <p>Ringkasan cara kerja Hava, keamanan data, dan penggunaan API Key pribadi.</p>
   </div>
 
   <div class="faq-list">
@@ -74,8 +73,8 @@
 
   <div class="cta-banner">
     <div>
-      <strong>Masih penasaran? Langsung coba gratis dalam 10 detik.</strong>
-      <p>Masuk dengan akun Google-mu dan rapikan pesan tugas pertamamu hari ini.</p>
+      <strong>Siap mencoba langsung?</strong>
+      <p>Masuk dengan akun Google dan rapikan pesan tugas pertamamu dalam hitungan detik.</p>
     </div>
     <a href={data.user ? '/' : '/login'} class="pill-btn">Mulai Sekarang</a>
   </div>
@@ -85,29 +84,18 @@
 
 <style>
   .doc-shell {
-    max-width: 820px;
-    margin: 0 auto;
+    max-inline-size: 800px;
+    margin-inline: auto;
     padding: 40px 24px 24px;
   }
 
-  .doc-header { margin-bottom: 28px; }
-
-  .eyebrow {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 10px;
+  .doc-header {
+    margin-block-end: 24px;
   }
 
   h1 {
     font-family: var(--font-display);
-    font-size: 30px;
+    font-size: clamp(26px, 3vw, 32px);
     margin: 0 0 8px;
     letter-spacing: -0.02em;
   }
@@ -122,7 +110,7 @@
   .faq-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   .faq-item {
@@ -149,6 +137,7 @@
     content: '+';
     font-size: 18px;
     color: var(--text-faint);
+    flex-shrink: 0;
   }
 
   .faq-item[open] summary::after {
@@ -159,12 +148,12 @@
   .faq-item p {
     margin: 10px 0 0;
     font-size: 14px;
-    line-height: 1.65;
+    line-height: 1.6;
     color: var(--text-soft);
   }
 
   .cta-banner {
-    margin-top: 32px;
+    margin-block-start: 28px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -176,7 +165,24 @@
     flex-wrap: wrap;
   }
 
-  .cta-banner strong { font-family: var(--font-display); font-size: 15px; }
-  .cta-banner p { margin: 4px 0 0; font-size: 13px; color: var(--text-soft); }
-  .cta-banner a { text-decoration: none; }
+  .cta-banner strong {
+    font-family: var(--font-display);
+    font-size: 15px;
+  }
+
+  .cta-banner p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+
+  .cta-banner a {
+    text-decoration: none;
+  }
+
+  @media (max-width: 640px) {
+    .doc-shell {
+      padding: 28px 16px 16px;
+    }
+  }
 </style>

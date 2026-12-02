@@ -7,7 +7,7 @@
     <div class="footer-brand">
       <BrandLogo size={30} />
       <p>
-        Asisten tugas pribadi untuk pekerja & freelancer. Ubah chat WA, email, dan suara menjadi prioritas jelas & laporan siap kirim.
+        Asisten tugas pribadi untuk pekerja &amp; freelancer. Ubah chat WA, email, dan suara menjadi prioritas jelas &amp; laporan siap kirim.
       </p>
     </div>
 
@@ -29,7 +29,7 @@
   </div>
 
   <div class="footer-bottom">
-    <span>© {new Date().getFullYear()} Byuti Assistant. Dibuat untuk pekerja & freelancer yang satset.</span>
+    <span>© {new Date().getFullYear()} Hava Assistant. Dibuat untuk kerja mandiri yang lebih satset.</span>
   </div>
 </footer>
 

@@ -5,7 +5,7 @@ import type { ProfileRow } from './types';
 const mockProfile: ProfileRow = {
   id: 'user-1',
   display_name: 'Anam',
-  assistant_name: 'Byuti',
+  assistant_name: 'Hava',
   timezone: 'Asia/Jakarta',
   morning_briefing_time: '07:00',
   evening_briefing_time: '17:00',

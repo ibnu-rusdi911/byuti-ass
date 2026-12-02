@@ -6,17 +6,16 @@
 </script>
 
 <svelte:head>
-  <title>Kebijakan Privasi (Privacy Policy) | Byuti AI Personal Assistant</title>
+  <title>Kebijakan Privasi (Privacy Policy) | Hava Personal AI</title>
   <meta
     name="description"
-    content="Kebijakan privasi Byuti: bagaimana kami melindungi data akun Google, catatan tugas, riwayat chat, dan keamanan API Key BYOK Anda."
+    content="Kebijakan privasi Hava: perlindungan data akun Google, daftar tugas, riwayat chat, dan keamanan API Key BYOK Anda."
   />
 </svelte:head>
 
 <PublicHeader isLoggedIn={Boolean(data.user)} />
 
 <main class="legal-shell">
-  <span class="eyebrow">Legal</span>
   <h1>Kebijakan Privasi</h1>
   <p class="updated">Terakhir diperbarui: 2 Desember 2026</p>
 
@@ -24,42 +23,39 @@
     <section>
       <h2>1. Data yang Kami Kumpulkan</h2>
       <p>
-        Saat Anda masuk menggunakan <strong>Google OAuth</strong>, kami hanya menerima informasi dasar akun berupa alamat email, nama tampilan, dan URL foto profil untuk membuat profil pribadi Anda.
+        Saat masuk via <strong>Google OAuth</strong>, Hava hanya menerima alamat email, nama tampilan, dan URL foto profil untuk menyiapkan akun Anda.
       </p>
       <p>
-        Selain itu, kami menyimpan data yang Anda buat sendiri di dalam aplikasi: daftar tugas, log status tugas, preferensi asisten (nama panggilan, nama asisten, jadwal briefing, custom personality prompt), riwayat percakapan chat, dan arsip briefing/laporan.
+        Data kerja yang Anda buat sendiri (tugas, log status, preferensi asisten, custom personality prompt, riwayat chat, dan arsip briefing/laporan) disimpan khusus untuk ruang kerja Anda.
       </p>
     </section>
 
     <section>
       <h2>2. Kebijakan API Key Pribadi (BYOK)</h2>
-      <p>
-        Jika Anda menggunakan fitur <strong>Bring Your Own Key (BYOK)</strong> untuk Gemini, OpenAI GPT, atau Anthropic Claude:
-      </p>
       <ul>
-        <li>API Key Anda disimpan secara lokal di browser Anda (<code>localStorage</code>) dan <strong>tidak disimpan di database kami</strong>.</li>
-        <li>API Key hanya diteruskan melalui koneksi terenkripsi (HTTPS) per permintaan ke penyedia model AI yang Anda pilih dan tidak pernah dicatat ke dalam log server.</li>
+        <li>API Key Gemini, OpenAI GPT, atau Anthropic Claude disimpan lokal di browser Anda (<code>localStorage</code>) dan <strong>tidak disimpan di database kami</strong>.</li>
+        <li>Key dikirim melalui HTTPS per permintaan ke penyedia AI pilihan Anda dan tidak pernah dicatat di log server.</li>
       </ul>
     </section>
 
     <section>
-      <h2>3. Pemrosesan Audio & Pesan AI</h2>
+      <h2>3. Pemrosesan Audio &amp; Pesan AI</h2>
       <p>
-        Teks tugas, pesan yang ditempel, maupun rekaman suara fallback dikirim ke penyedia AI (Google Gemini, OpenAI, atau Anthropic) semata-mata untuk mengekstrak tugas, membuat ringkasan, atau mentranskrip suara Anda.
+        Teks tugas, pesan tempel, maupun rekaman suara fallback diproses penyedia AI semata-mata untuk mengekstrak tugas, menyusun briefing, atau transkripsi suara.
       </p>
     </section>
 
     <section>
-      <h2>4. Keamanan & Isolasi Data (Row Level Security)</h2>
+      <h2>4. Keamanan &amp; Isolasi Data (RLS)</h2>
       <p>
-        Seluruh data tersimpan di PostgreSQL (Supabase) dengan kebijakan <strong>Row Level Security (RLS)</strong> yang membatasi akses setiap baris data hanya kepada pemilik akun yang terautentikasi (<code>auth.uid() = user_id</code>).
+        Basis data PostgreSQL (Supabase) menerapkan <strong>Row Level Security (RLS)</strong> sehingga setiap baris data hanya dapat diakses pemilik akun terautentikasi (<code>auth.uid() = user_id</code>).
       </p>
     </section>
 
     <section>
-      <h2>5. Kontrol & Penghapusan Data</h2>
+      <h2>5. Kontrol &amp; Penghapusan Data</h2>
       <p>
-        Anda dapat menghapus riwayat chat, riwayat briefing, maupun menghapus tugas secara permanen kapan saja langsung dari dalam aplikasi, serta mengekspor seluruh tugas ke format CSV.
+        Anda dapat menghapus riwayat chat, briefing, maupun tugas secara permanen kapan saja langsung dari aplikasi, atau mengekspor daftar tugas ke format CSV.
       </p>
     </section>
   </article>
@@ -69,33 +65,20 @@
 
 <style>
   .legal-shell {
-    max-width: 820px;
-    margin: 0 auto;
+    max-inline-size: 800px;
+    margin-inline: auto;
     padding: 40px 24px 24px;
-  }
-
-  .eyebrow {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 10px;
   }
 
   h1 {
     font-family: var(--font-display);
-    font-size: 30px;
+    font-size: clamp(26px, 3vw, 32px);
     margin: 0 0 6px;
     letter-spacing: -0.02em;
   }
 
   .updated {
-    margin: 0 0 24px;
+    margin: 0 0 22px;
     font-size: 13px;
     color: var(--text-faint);
   }
@@ -104,32 +87,46 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 26px 28px;
+    padding: 24px 26px;
     box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
   }
 
   section h2 {
     font-family: var(--font-display);
-    font-size: 16px;
-    margin: 0 0 8px;
+    font-size: 15.5px;
+    margin: 0 0 6px;
   }
 
   section p,
   section li {
     font-size: 14px;
-    line-height: 1.65;
+    line-height: 1.6;
     color: var(--text-soft);
-    margin: 0 0 8px;
+    margin: 0 0 6px;
   }
 
-  section ul { margin: 0; padding-left: 20px; }
+  section ul {
+    margin: 0;
+    padding-inline-start: 20px;
+  }
+
   code {
     background: var(--surface-subtle);
     padding: 2px 6px;
     border-radius: 5px;
     font-size: 12.5px;
+  }
+
+  @media (max-width: 640px) {
+    .legal-shell {
+      padding: 28px 16px 16px;
+    }
+
+    .legal-card {
+      padding: 20px 18px;
+    }
   }
 </style>

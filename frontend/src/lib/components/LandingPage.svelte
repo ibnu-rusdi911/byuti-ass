@@ -10,7 +10,7 @@
   let reportTabEl: HTMLButtonElement | undefined = $state();
 
   let origin = $derived(page.url.origin);
-  const seoTitle = 'Byuti — Asisten Tugas Harian AI untuk Pekerja & Freelancer';
+  const seoTitle = 'Hava — Asisten Tugas Harian AI untuk Pekerja & Freelancer';
   const seoDesc =
     'Ubah chat WhatsApp, email, dan voice note menjadi daftar tugas terstruktur lengkap dengan radar deadline WIB dan generator laporan atasan instan.';
 
@@ -18,7 +18,7 @@
     JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'Byuti — Personal AI Task Assistant',
+      name: 'Hava — Personal AI Task Assistant',
       applicationCategory: 'ProductivityApplication',
       operatingSystem: 'Web',
       inLanguage: 'id-ID',
@@ -36,7 +36,7 @@
     {
       icon: 'paste',
       title: 'Smart Paste WA & Email',
-      desc: 'Copas chat acak, Byuti ekstrak judul, deadline WIB, dan checklist sebelum disimpan.'
+      desc: 'Copas chat acak, Hava ekstrak judul, deadline WIB, dan checklist sebelum disimpan.'
     },
     {
       icon: 'clock',
@@ -142,11 +142,11 @@
 
           <h1>
             Kerjaan dari WA &amp; Email?
-            <span class="highlight">Biar Byuti yang Beresin.</span>
+            <span class="highlight">Biar Hava yang Beresin.</span>
           </h1>
 
           <p class="hero-lead">
-            Tempel chat klien atau rekam suara. Byuti otomatis merapikan jadwal WIB, memantau
+            Tempel chat klien atau rekam suara. Hava otomatis merapikan jadwal WIB, memantau
             deadline, dan menyiapkan laporan progres siap kirim.
           </p>
 
@@ -169,7 +169,7 @@
           <figure class="portrait-frame">
             <img
               src="/images/assistant-hero.svg"
-              alt="Ilustrasi asisten pribadi AI Byuti memegang tablet workspace"
+              alt="Ilustrasi asisten pribadi AI Hava memegang tablet workspace"
               width="640"
               height="720"
               loading="eager"
@@ -199,7 +199,7 @@
           </article>
 
           <article class="compare-card highlight-card">
-            <h3>Dengan Byuti</h3>
+            <h3>Dengan Hava</h3>
             <ul>
               <li>Copas satu chat WA/Email, otomatis jadi draf tugas + jam WIB.</li>
               <li>Radar urgensi menempatkan <strong>Overdue</strong> &amp; <strong>48 jam</strong> di baris teratas.</li>
@@ -223,7 +223,7 @@
             <div
               class="tablist"
               role="tablist"
-              aria-label="Simulasi alur kerja Byuti"
+              aria-label="Simulasi alur kerja Hava"
             >
               <button
                 bind:this={pasteTabEl}

@@ -22,12 +22,16 @@
   let saveToHistory = $state<boolean>(true);
   let activeFormat = $state<'wa' | 'email'>('wa');
   let isGenerating = $state<boolean>(false);
+  let copiedFormat = $state<'wa' | 'email' | null>(null);
   let result = $state<{ title: string; wa_text: string; email_text: string } | null>(null);
 
   async function handleGenerate() {
     isGenerating = true;
     const res = await onGenerate({ scope, client_filter: clientFilter, save_to_history: saveToHistory });
-    if (res) result = res;
+    if (res) {
+      result = res;
+      copiedFormat = null;
+    }
     isGenerating = false;
   }
 
@@ -35,7 +39,11 @@
     if (!result) return;
     const text = activeFormat === 'wa' ? result.wa_text : result.email_text;
     await navigator.clipboard.writeText(text);
+    copiedFormat = activeFormat;
     onNotify(`📋 Laporan format ${activeFormat === 'wa' ? 'WhatsApp' : 'Email'} berhasil disalin!`, 'success');
+    setTimeout(() => {
+      if (copiedFormat === activeFormat) copiedFormat = null;
+    }, 2000);
   }
 </script>
 
@@ -100,15 +108,26 @@
 
         {#if result}
           <div class="report-result">
-            <div class="report-tabs">
-              <button class:active={activeFormat === 'wa'} onclick={() => (activeFormat = 'wa')}>
+            <div class="report-tabs" role="tablist" aria-label="Format laporan">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFormat === 'wa'}
+                onclick={() => (activeFormat = 'wa')}
+              >
                 Format WhatsApp
               </button>
-              <button class:active={activeFormat === 'email'} onclick={() => (activeFormat = 'email')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFormat === 'email'}
+                onclick={() => (activeFormat = 'email')}
+              >
                 Format Email Formal
               </button>
-              <button class="copy-btn" onclick={copyActiveText}>
-                <Icon name="copy" /> Copy
+              <button type="button" class="copy-btn" onclick={copyActiveText}>
+                <Icon name={copiedFormat === activeFormat ? 'check' : 'copy'} />
+                {copiedFormat === activeFormat ? 'Tersalin' : 'Copy'}
               </button>
             </div>
             <pre class="report-pre">{activeFormat === 'wa' ? result.wa_text : result.email_text}</pre>
@@ -144,7 +163,8 @@
   }
 
   .report-tabs button {
-    padding: 5px 10px;
+    position: relative;
+    padding: 6px 10px 8px;
     border-radius: 7px;
     border: 1px solid transparent;
     background: transparent;
@@ -154,13 +174,21 @@
     cursor: pointer;
   }
 
-  .report-tabs button.active {
+  .report-tabs [role='tab'][aria-selected='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
 
+  .report-tabs [role='tab'][aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 0;
+    border-block-end: 2px solid var(--accent);
+  }
+
   .report-tabs .copy-btn {
     margin-left: auto;
+    padding: 6px 11px;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -180,5 +208,6 @@
     color: var(--text);
     max-height: 280px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 </style>

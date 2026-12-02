@@ -82,7 +82,7 @@
         </div>
 
         {#if task.external_links && task.external_links.length > 0}
-          <div class="card-footer" style="margin-top:10px;">
+          <div class="card-footer detail-links">
             {#each task.external_links as link, i}
               <a
                 href={typeof link === 'string' ? link : link.url}
@@ -103,7 +103,7 @@
           <ul class="log-list tabular-nums">
             {#each taskLogs as log}
               <li>
-                <small>{new Date(log.changed_at).toLocaleString('id-ID')}</small>
+                <small>{formatDateTimeTz(log.changed_at)}</small>
                 Berubah dari <b>{log.old_status || 'Baru'}</b> menjadi <b>{log.new_status}</b>
               </li>
             {/each}
@@ -180,6 +180,7 @@
     color: var(--text-soft);
   }
   .modal-times p { margin: 4px 0; font-size: 13px; color: var(--text-soft); }
+  .detail-links { margin-top: 10px; }
   .modal-body hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .modal-body h3 { font-family: var(--font-display); font-size: 13.5px; margin: 0 0 8px; font-weight: 700; }
   .log-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }

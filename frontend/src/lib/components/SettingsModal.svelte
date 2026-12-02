@@ -89,7 +89,7 @@
           </label>
           <label>
             Nama Asisten AI
-            <input type="text" bind:value={profile.assistant_name} placeholder="Misal: Jarvis, Byuti..." />
+            <input type="text" bind:value={profile.assistant_name} placeholder="Misal: Hava, Jarvis..." />
           </label>
         </div>
 
@@ -117,7 +117,7 @@
         </div>
 
         <label>
-          Custom Personality Prompt (Gaya Bicara Asisten)
+          Gaya Bicara Asisten (Opsional)
           <textarea
             bind:value={profile.custom_personality_prompt}
             rows="2"
@@ -158,7 +158,7 @@
 
           <div class="byok-row">
             <label class="byok-input-label">
-              API Key {profile.ai_provider.toUpperCase()} (Disimpan lokal di browser ini)
+              API Key {profile.ai_provider.toUpperCase()} (Lokal di Browser)
               <input
                 type="password"
                 bind:value={byokKeys[profile.ai_provider]}
@@ -184,7 +184,7 @@
             </div>
           {/if}
           <p class="hint">
-            *Preferensi & kepribadian asisten tersinkron ke akun Google Anda. API Key BYOK hanya disimpan di browser perangkat ini dan tidak pernah dicatat ke database atau log server.
+            Preferensi tersinkron ke akun Google Anda. API Key hanya tersimpan di browser ini dan tidak dicatat ke server.
           </p>
         </div>
 

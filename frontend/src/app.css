@@ -206,6 +206,8 @@ body {
 .hidden-panel-body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 16px 20px;
 }
 
@@ -338,7 +340,12 @@ body {
 .close-btn svg { width: 15px; height: 15px; }
 .close-btn:hover { color: var(--text); background: var(--surface-hover); }
 
-.modal-body { padding: 20px 22px 22px; overflow-y: auto; }
+.modal-body {
+  padding: 20px 22px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 
 .pill-btn {
   display: inline-flex;

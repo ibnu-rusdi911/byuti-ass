@@ -1,32 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="byuti-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="hava-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4F46E5" />
       <stop offset="100%" stop-color="#312E81" />
     </linearGradient>
-    <linearGradient id="byuti-spark" x1="40" y1="10" x2="54" y2="24" gradientUnits="userSpaceOnUse">
+    <linearGradient id="hava-spark" x1="40" y1="10" x2="54" y2="24" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FDE68A" />
       <stop offset="100%" stop-color="#F59E0B" />
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#byuti-bg)" />
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#hava-bg)" />
   <rect x="5" y="5" width="54" height="54" rx="15" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2" />
-  <!-- Monogram B + Assistant Check -->
+  <!-- Geometric H monogram with airy breeze bridge -->
+  <path d="M21 18V46" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+  <path d="M43 26V46" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+  <path d="M21 33C26.5 28.5 37.5 37.5 43 32" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+  <!-- Sparkle emblem -->
   <path
-    d="M21 18H33C38.5228 18 42.5 21.3 42.5 25.8C42.5 28.9 40.6 31.3 37.6 32.3C41.3 33.2 43.5 36.1 43.5 39.8C43.5 44.7 39.3 48 33.4 48H21V18Z"
-    stroke="#FFFFFF"
-    stroke-width="4.2"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M21 32.5H33.2"
-    stroke="#FFFFFF"
-    stroke-width="4"
-    stroke-linecap="round"
-  />
-  <!-- AI Sparkle Emblem -->
-  <path
-    d="M47 11L48.7 15.3L53 17L48.7 18.7L47 23L45.3 18.7L41 17L45.3 15.3L47 11Z"
-    fill="url(#byuti-spark)"
+    d="M45.5 11.5L47.3 15.8L51.6 17.6L47.3 19.4L45.5 23.7L43.7 19.4L39.4 17.6L43.7 15.8L45.5 11.5Z"
+    fill="url(#hava-spark)"
   />
 </svg>

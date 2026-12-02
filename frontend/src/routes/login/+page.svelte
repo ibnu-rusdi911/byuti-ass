@@ -30,8 +30,8 @@
 </script>
 
 <svelte:head>
-  <title>Masuk | Byuti — Asisten Tugas Harian</title>
-  <meta name="description" content="Masuk ke Byuti dengan akun Google untuk mengelola tugas dari WA/email, radar deadline, dan laporan instan atasan." />
+  <title>Masuk | Hava — Asisten Tugas Harian</title>
+  <meta name="description" content="Masuk ke Hava dengan akun Google untuk mengelola tugas dari WA/email, radar deadline, dan laporan instan atasan." />
 </svelte:head>
 
 <div class="login-shell">
@@ -70,7 +70,7 @@
 
     <p class="footnote">
       Data tugas, profil asisten, dan riwayat briefing Anda tersinkron aman antar perangkat. Dengan masuk, Anda menyetujui
-      <a href="/terms">Ketentuan Layanan</a> dan <a href="/privacy">Kebijakan Privasi</a> Byuti.
+      <a href="/terms">Ketentuan Layanan</a> dan <a href="/privacy">Kebijakan Privasi</a> Hava.
     </p>
   </main>
 </div>

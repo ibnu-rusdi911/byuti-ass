@@ -28,6 +28,7 @@
   let selectedTag = $state<string>('');
   let selectedClient = $state<string>('');
   let activeMobileCol = $state<'todo' | 'doing' | 'done'>('todo');
+  let dragOverCol = $state<'todo' | 'doing' | 'done' | null>(null);
 
   function statusIs(task: Task, value: string): boolean {
     return (task.status || '').toString().trim().toLowerCase() === value;
@@ -99,15 +100,29 @@
   </div>
 
   <div class="board-grid">
-    <div class="column-card" class:active={activeMobileCol === 'todo'}>
+    <div
+      class="column-card"
+      class:active={activeMobileCol === 'todo'}
+      class:drag-over={dragOverCol === 'todo'}
+      ondragover={(e) => {
+        e.preventDefault();
+        dragOverCol = 'todo';
+      }}
+      ondragleave={() => {
+        if (dragOverCol === 'todo') dragOverCol = null;
+      }}
+      ondrop={(e) => {
+        dragOverCol = null;
+        onDropColumn(e, 'todo');
+      }}
+      role="region"
+      aria-label="Kolom To Do"
+    >
       <div class="column-head">
-        <div>
-          <div class="col-title"><span class="dot amber"></span> To Do</div>
-          <div class="col-sub">{todoTasks.length} menunggu dikerjakan</div>
-        </div>
+        <div class="col-title"><span class="dot amber"></span> To Do</div>
         <span class="count-chip tabular-nums">{todoTasks.length}</span>
       </div>
-      <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => onDropColumn(e, 'todo')} role="list">
+      <div class="task-list" role="list">
         {#each todoTasks as task (task.id ?? task.title)}
           <TaskCard
             {task}
@@ -124,15 +139,29 @@
       </div>
     </div>
 
-    <div class="column-card" class:active={activeMobileCol === 'doing'}>
+    <div
+      class="column-card"
+      class:active={activeMobileCol === 'doing'}
+      class:drag-over={dragOverCol === 'doing'}
+      ondragover={(e) => {
+        e.preventDefault();
+        dragOverCol = 'doing';
+      }}
+      ondragleave={() => {
+        if (dragOverCol === 'doing') dragOverCol = null;
+      }}
+      ondrop={(e) => {
+        dragOverCol = null;
+        onDropColumn(e, 'doing');
+      }}
+      role="region"
+      aria-label="Kolom Doing"
+    >
       <div class="column-head">
-        <div>
-          <div class="col-title"><span class="dot indigo"></span> Doing</div>
-          <div class="col-sub">Sedang dikerjakan</div>
-        </div>
+        <div class="col-title"><span class="dot indigo"></span> Doing</div>
         <span class="count-chip tabular-nums">{doingTasks.length}</span>
       </div>
-      <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => onDropColumn(e, 'doing')} role="list">
+      <div class="task-list" role="list">
         {#each doingTasks as task (task.id ?? task.title)}
           <TaskCard
             {task}
@@ -149,15 +178,29 @@
       </div>
     </div>
 
-    <div class="column-card" class:active={activeMobileCol === 'done'}>
+    <div
+      class="column-card"
+      class:active={activeMobileCol === 'done'}
+      class:drag-over={dragOverCol === 'done'}
+      ondragover={(e) => {
+        e.preventDefault();
+        dragOverCol = 'done';
+      }}
+      ondragleave={() => {
+        if (dragOverCol === 'done') dragOverCol = null;
+      }}
+      ondrop={(e) => {
+        dragOverCol = null;
+        onDropColumn(e, 'done');
+      }}
+      role="region"
+      aria-label="Kolom Done"
+    >
       <div class="column-head">
-        <div>
-          <div class="col-title"><span class="dot emerald"></span> Done</div>
-          <div class="col-sub">Selesai baru-baru ini</div>
-        </div>
+        <div class="col-title"><span class="dot emerald"></span> Done</div>
         <span class="count-chip tabular-nums">{doneTasks.length}</span>
       </div>
-      <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => onDropColumn(e, 'done')} role="list">
+      <div class="task-list" role="list">
         {#each doneTasks as task (task.id ?? task.title)}
           <TaskCard
             {task}
@@ -293,12 +336,18 @@
     display: flex;
     flex-direction: column;
     min-height: 360px;
-    max-height: calc(100vh - 210px);
+    max-height: calc(100vh - 200px);
     overflow: hidden;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .column-card.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
 
   .column-head {
-    padding: 14px 16px 12px;
+    padding: 12px 15px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -320,8 +369,6 @@
   .dot.indigo { background: var(--accent); }
   .dot.emerald { background: var(--success); }
 
-  .col-sub { font-size: 11.5px; color: var(--text-faint); margin-top: 2px; }
-
   .count-chip {
     min-width: 24px;
     height: 24px;
@@ -340,6 +387,8 @@
   .task-list {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     padding: 12px;
     display: flex;
     flex-direction: column;

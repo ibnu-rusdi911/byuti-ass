@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { fromTzDateTimeInput, getTzOffset, toTzDateTimeInput } from '$lib/utils/datetime';
   import Icon from '$lib/components/Icon.svelte';
+  import BrandLogo from '$lib/components/BrandLogo.svelte';
   import SkeletonWorkspace from '$lib/components/SkeletonWorkspace.svelte';
   import AssistantHub from '$lib/components/AssistantHub.svelte';
   import UrgencyRadar from '$lib/components/UrgencyRadar.svelte';
@@ -915,9 +916,12 @@
 <div class="app-shell">
   <header class="topbar">
     <div class="brand-area">
-      <div class="greeting">{dynamicGreeting}, {profile.display_name}</div>
-      <div class="greeting-sub tabular-nums">
-        {activeTasks.length} tugas aktif · fokus kelola dari asisten atau papan
+      <a href="/" class="brand-badge-link" data-tooltip="Beranda Byuti" data-tooltip-pos="bottom-start" aria-label="Beranda Byuti">
+        <BrandLogo size={30} showText={false} />
+      </a>
+      <div>
+        <div class="greeting">{dynamicGreeting}, {profile.display_name}</div>
+        <div class="greeting-sub tabular-nums">{activeTasks.length} tugas aktif</div>
       </div>
     </div>
 
@@ -1110,6 +1114,18 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
+  }
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .brand-badge-link {
+    display: inline-flex;
+    text-decoration: none;
+    flex-shrink: 0;
   }
 
   .greeting {

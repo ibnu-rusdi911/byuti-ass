@@ -66,7 +66,12 @@
       <p class="tabular-nums">{activeTasks.length} tugas aktif · {overdueTasks.length} lewat tenggat</p>
     </div>
     <div class="radar-head-actions">
-      <button class="radar-add-btn" onclick={onAddManual} title="Tambah tugas manual">
+      <button
+        class="radar-add-btn"
+        onclick={onAddManual}
+        data-tooltip="Tambah tugas manual"
+        data-tooltip-pos="bottom-end"
+      >
         <Icon name="plus" />
         <span>Tugas</span>
       </button>

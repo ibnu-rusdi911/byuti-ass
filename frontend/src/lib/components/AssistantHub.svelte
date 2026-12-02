@@ -111,7 +111,7 @@
           <span class="dot {serverStatus}"></span>
           <span>
             {serverStatus === 'online'
-              ? 'Siap menerima chat, voice, atau paste WA/email'
+              ? 'Siap terima chat, voice, atau paste'
               : serverStatus === 'checking'
                 ? 'Memeriksa koneksi AI...'
                 : 'Server AI offline'}
@@ -172,7 +172,7 @@
       <div class="welcome-empty">
         <p class="welcome-title">Halo! Apa yang perlu saya bantu bereskan hari ini?</p>
         <p class="welcome-sub">
-          Kamu bisa langsung <strong>paste chat WA / email</strong> dari atasan atau klien, ketik perintah santai, atau tekan ikon mikrofon.
+          Tempel chat WA/email, ketik perintah santai, atau tekan mikrofon untuk mulai.
         </p>
       </div>
     {/if}

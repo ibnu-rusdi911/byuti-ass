@@ -43,16 +43,15 @@
       <BrandLogo size={36} subtitle="Personal AI Chief of Staff" />
     </div>
 
-    <h1>Asisten Tugas Harian yang Satset</h1>
+    <h1>Masuk ke Ruang Kerjamu</h1>
     <p class="subtitle">
-      Tempel pesan WA atau email, rekam suara, pantau deadline yang mepet, dan buat laporan progres atasan dalam hitungan detik.
+      Tempel chat WA atau email, pantau deadline WIB, dan buat laporan atasan dalam hitungan detik.
     </p>
 
     <ul class="highlights">
-      <li><strong>Smart Paste WA & Email</strong> — otomatis jadi daftar tugas & prioritas</li>
-      <li><strong>Radar Deadline</strong> — fokus pada yang mendesak & lewat tenggat</li>
-      <li><strong>Laporan Instan</strong> — format siap copy untuk WA & Email atasan</li>
-      <li><strong>BYOK Ready</strong> — bawa API key Gemini, GPT, atau Claude sendiri</li>
+      <li><strong>Smart Paste</strong> — chat WA/Email otomatis jadi daftar tugas</li>
+      <li><strong>Radar Deadline</strong> — fokus pada yang lewat tenggat &amp; 48 jam</li>
+      <li><strong>BYOK &amp; Laporan</strong> — format WA/Email dengan AI key sendiri</li>
     </ul>
 
     {#if errorMsg}

@@ -1,117 +1,134 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import type { NotificationItem } from '$lib/types';
+  import type { BriefingItem } from '$lib/types';
   import { renderMarkdown } from '$lib/utils/markdown';
 
   let {
     open = $bindable(),
-    notifications = $bindable(),
-    unreadCount
+    briefings,
+    unreadCount,
+    onMarkAllRead,
+    onDeleteSelected,
+    onDeleteAll,
+    onDeleteSingle
   }: {
     open: boolean;
-    notifications: NotificationItem[];
+    briefings: BriefingItem[];
     unreadCount: number;
+    onMarkAllRead: () => void;
+    onDeleteSelected: (ids: string[]) => void;
+    onDeleteAll: () => void;
+    onDeleteSingle: (id: string) => void;
   } = $props();
 
-  let selectedNotifIds = $state<number[]>([]);
+  let selectedIds = $state<string[]>([]);
 
-  function closeAndMarkRead() {
+  function closePanel() {
     open = false;
-    notifications = notifications.map((n) => ({ ...n, isRead: true }));
+    if (unreadCount > 0) onMarkAllRead();
   }
 
-  function toggleNotifSelection(id: number) {
-    if (selectedNotifIds.includes(id)) {
-      selectedNotifIds = selectedNotifIds.filter((i) => i !== id);
+  function toggleSelection(id: string) {
+    if (selectedIds.includes(id)) {
+      selectedIds = selectedIds.filter((i) => i !== id);
     } else {
-      selectedNotifIds = [...selectedNotifIds, id];
+      selectedIds = [...selectedIds, id];
     }
   }
 
-  function toggleAllNotifs() {
-    if (selectedNotifIds.length === notifications.length) {
-      selectedNotifIds = [];
+  function toggleAll() {
+    if (selectedIds.length === briefings.length) {
+      selectedIds = [];
     } else {
-      selectedNotifIds = notifications.map((n) => n.id);
+      selectedIds = briefings.map((b) => b.id);
     }
-  }
-
-  function deleteSelectedNotifs() {
-    if (selectedNotifIds.length === 0) return;
-    notifications = notifications.filter((n) => !selectedNotifIds.includes(n.id));
-    selectedNotifIds = [];
-  }
-
-  function clearAllNotifications() {
-    notifications = [];
-    selectedNotifIds = [];
-  }
-
-  function deleteNotification(id: number, event: Event) {
-    event.stopPropagation();
-    notifications = notifications.filter((n) => n.id !== id);
   }
 </script>
 
-<div class="scrim" class:show={open} style="z-index: 105;" onclick={closeAndMarkRead} role="presentation"></div>
+<div class="scrim" class:show={open} style="z-index: 105;" onclick={closePanel} role="presentation"></div>
 <div class="hidden-panel" class:open={open}>
   <div class="hidden-panel-head">
-    <h2>Notifikasi {#if unreadCount > 0}({unreadCount}){/if}</h2>
-    <button class="close-btn" onclick={closeAndMarkRead}><Icon name="x" /></button>
+    <h2>Briefing & Laporan {#if unreadCount > 0}({unreadCount}){/if}</h2>
+    <button class="close-btn" onclick={closePanel}><Icon name="x" /></button>
   </div>
 
   <div class="hidden-panel-body">
-    {#if notifications.length > 0}
-      <div class="archive-controls" style="margin-bottom: 16px;">
+    {#if briefings.length > 0}
+      <div class="archive-controls" style="margin-bottom: 14px;">
         <label class="check-all-label">
           <input
             type="checkbox"
-            checked={selectedNotifIds.length === notifications.length}
-            onchange={toggleAllNotifs}
+            checked={selectedIds.length === briefings.length}
+            onchange={toggleAll}
           />
           Pilih Semua
         </label>
         <div class="archive-actions-row">
           <button
             class="archive-btn danger"
-            onclick={deleteSelectedNotifs}
-            disabled={selectedNotifIds.length === 0}
+            onclick={() => {
+              onDeleteSelected(selectedIds);
+              selectedIds = [];
+            }}
+            disabled={selectedIds.length === 0}
           >
-            Hapus Terpilih ({selectedNotifIds.length})
+            Hapus Terpilih ({selectedIds.length})
           </button>
-          <button class="archive-btn" onclick={clearAllNotifications}>Bersihkan Semua</button>
+          <button
+            class="archive-btn"
+            onclick={() => {
+              onDeleteAll();
+              selectedIds = [];
+            }}
+          >
+            Bersihkan Semua
+          </button>
         </div>
       </div>
     {/if}
 
     <div class="task-list-mini">
-      {#each [...notifications].reverse() as notif (notif.id)}
+      {#each briefings as item (item.id)}
         <div class="archive-wrapper">
           <input
             type="checkbox"
             class="archive-checkbox"
-            checked={selectedNotifIds.includes(notif.id)}
-            onchange={() => toggleNotifSelection(notif.id)}
+            checked={selectedIds.includes(item.id)}
+            onchange={() => toggleSelection(item.id)}
           />
           <div class="archive-card-content">
-            <div class="notif-card" class:unread={!notif.isRead}>
+            <div class="notif-card" class:unread={!item.is_read}>
               <div class="notif-header">
-                <strong>{notif.title}</strong>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <small>{new Date(notif.date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</small>
-                  <button class="notif-delete-btn" onclick={(e) => deleteNotification(notif.id, e)} title="Hapus Notifikasi">
+                <strong>{item.title}</strong>
+                <div class="notif-actions">
+                  <small class="tabular-nums">
+                    {new Date(item.created_at).toLocaleString('id-ID', {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </small>
+                  <button
+                    class="notif-delete-btn"
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      onDeleteSingle(item.id);
+                    }}
+                    title="Hapus"
+                  >
                     <Icon name="x" />
                   </button>
                 </div>
               </div>
               <div class="notif-body markdown-body">
-                {@html renderMarkdown(notif.message)}
+                {@html renderMarkdown(item.content)}
               </div>
             </div>
           </div>
         </div>
       {:else}
-        <div class="empty-slot">Tidak ada notifikasi.</div>
+        <div class="empty-slot">Belum ada riwayat briefing atau laporan.</div>
       {/each}
     </div>
   </div>
@@ -119,41 +136,40 @@
 
 <style>
   .notif-card {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 10px;
-    transition: background 0.2s;
+    padding: 12px;
   }
 
   .notif-card.unread {
-    background: rgba(146, 227, 196, 0.1);
-    border-color: rgba(146, 227, 196, 0.3);
+    background: var(--accent-soft);
+    border-color: var(--accent);
   }
 
   .notif-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
   }
 
   .notif-header strong {
     font-family: var(--font-display);
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--text);
   }
 
-  .notif-header small {
-    font-size: 11px;
-    color: var(--text-faint);
+  .notif-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
-  .notif-body {
-    font-size: 13px;
-    color: var(--text-soft);
-  }
+  .notif-header small { font-size: 11px; color: var(--text-faint); }
+  .notif-body { font-size: 12.5px; color: var(--text-soft); }
 
   .notif-delete-btn {
     background: none;
@@ -165,9 +181,7 @@
     justify-content: center;
     padding: 2px;
     border-radius: 4px;
-    transition: color 0.2s, background 0.2s;
   }
-
   .notif-delete-btn :global(svg) { width: 12px; height: 12px; }
-  .notif-delete-btn:hover { color: var(--coral); background: rgba(255, 255, 255, 0.08); }
+  .notif-delete-btn:hover { color: var(--danger); }
 </style>

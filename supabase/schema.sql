@@ -258,6 +258,14 @@ alter table public.task_logs enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.briefings enable row level security;
 
+-- Hak akses eksplisit untuk role authenticated (RLS tetap membatasi per user)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant select, insert, delete on public.task_logs to authenticated;
+grant select, insert, delete on public.chat_messages to authenticated;
+grant select, insert, update, delete on public.briefings to authenticated;
+
 -- Profiles policies
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"

@@ -3,10 +3,12 @@
 
   let {
     confirmState,
-    toasts
+    toasts,
+    onDismissToast
   }: {
     confirmState: ConfirmState;
     toasts: ToastMsg[];
+    onDismissToast: (id: number) => void;
   } = $props();
 </script>
 
@@ -26,7 +28,18 @@
 <div class="toast-container">
   {#each toasts as toast (toast.id)}
     <div class="toast {toast.type}">
-      {toast.message}
+      <span>{toast.message}</span>
+      {#if toast.undoLabel && toast.onUndo}
+        <button
+          class="undo-btn"
+          onclick={() => {
+            toast.onUndo?.();
+            onDismissToast(toast.id);
+          }}
+        >
+          {toast.undoLabel}
+        </button>
+      {/if}
     </div>
   {/each}
 </div>
@@ -34,59 +47,78 @@
 <style>
   .toast-container {
     position: fixed;
-    bottom: 30px;
-    right: 30px;
+    bottom: 24px;
+    right: 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     z-index: 400;
     pointer-events: none;
   }
 
   .toast {
-    background: rgba(35, 37, 58, 0.95);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
     color: var(--text);
-    padding: 14px 20px;
-    border-radius: 14px;
-    font-size: 13.5px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
     font-weight: 500;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-    animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideInUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     pointer-events: auto;
   }
 
   .toast.error {
-    background: rgba(45, 25, 25, 0.95);
-    border-left: 4px solid var(--coral);
+    border-left: 4px solid var(--danger);
   }
 
+  .toast.success {
+    border-left: 4px solid var(--success);
+  }
+
+  .undo-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: none;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .undo-btn:hover { opacity: 0.85; }
+
   @keyframes slideInUp {
-    from { opacity: 0; transform: translateY(30px) scale(0.95); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .confirm-box {
-    background: rgba(28, 29, 46, 0.95);
-    backdrop-filter: blur(20px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
     padding: 24px;
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
     text-align: center;
-    box-shadow: 0 24px 60px rgba(5, 6, 20, 0.5);
-    animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: var(--shadow-md);
   }
 
-  .confirm-icon { font-size: 32px; margin-bottom: 12px; line-height: 1; }
-  .confirm-box p { color: var(--text-soft); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
-  .confirm-actions { display: flex; gap: 12px; justify-content: center; }
-  .confirm-actions .pill-btn { flex: 1; justify-content: center; padding: 12px; }
+  .confirm-icon { font-size: 28px; margin-bottom: 10px; line-height: 1; }
+  .confirm-box p { color: var(--text-soft); font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+  .confirm-actions { display: flex; gap: 10px; justify-content: center; }
+  .confirm-actions .pill-btn { flex: 1; }
 
-  @keyframes zoomIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+  @media (max-width: 760px) {
+    .toast-container {
+      bottom: 84px;
+      left: 16px;
+      right: 16px;
+    }
   }
 </style>

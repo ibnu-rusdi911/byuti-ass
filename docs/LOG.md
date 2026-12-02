@@ -146,3 +146,23 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Tabel `task_logs`, `chat_messages`, dan `briefings`.
   - Trigger otomatis: `handle_new_user()` (auto-create profile saat Google OAuth), `set_updated_at()`, `handle_task_lifecycle()` (auto-isi `start_date`/`completed_at`), dan `handle_task_status_log()` (auto-rekam `task_logs`).
   - Kebijakan **Row Level Security (RLS)** di seluruh 5 tabel berbasis `auth.uid()`.
+
+### [Poin 3 — Google Auth, Multi-Provider AI & UI Assistant-First] — 2026-12-02
+- **Schema Update (`supabase/schema.sql`)**:
+  - Menambahkan `GRANT` eksplisit untuk role `authenticated` pada seluruh 5 tabel (`profiles`, `tasks`, `task_logs`, `chat_messages`, `briefings`) sebagai pengaman tambahan di atas RLS.
+- **Autentikasi Google & Session SSR (`frontend/`)**:
+  - Menambahkan `@supabase/ssr` (`^0.12.7`) dan `dompurify` (`^3.5.1` + `@types/dompurify`).
+  - Mengimplementasikan `src/hooks.server.ts` (`createServerClient`, `safeGetSession()`, proteksi route & API), `src/routes/login/` (halaman login Google OAuth), `src/routes/auth/callback/+server.ts`, `src/routes/auth/logout/+server.ts`, `src/routes/+layout.server.ts`, dan `src/routes/+page.server.ts`.
+  - Memperbarui seluruh BFF API routes (`/api/tasks`, `/api/logs`, `/api/profile`, `/api/messages`, `/api/briefings`, `/api/chat`) agar memakai `locals.supabase` berbasiskan sesi user (RLS aktif end-to-end) serta meneruskan token & header opsional `x-byok-api-key` ke Worker.
+- **Upgrade Backend Worker (`backend/`)**:
+  - Memecah `backend/src/` menjadi `types.ts`, `ai.ts`, `prompts.ts`, dan `index.ts`.
+  - Menambahkan adapter multi-provider BYOK (`gemini` aktif default/hosted fallback, plus `openai` dan `claude`), pengiriman key Gemini lewat header `x-goog-api-key`, isolasi `custom_personality_prompt`, serta 4 mode kerja: `chat`, `extract_preview` (Smart Paste WA/Email tanpa langsung menulis ke DB), `briefing` (pagi/sore/mingguan tersimpan di `briefings`), dan `report` (laporan atasan/klien format WhatsApp & Email).
+- **Perombakan UI "Tactile Crisp Productivity" (`Assistant-First, Board-Second`)**:
+  - Mengganti efek blur berat dengan solid layered surfaces bertema **Warm Paper Light** (default) & **Deep Slate Dark** toggle di `src/app.css`.
+  - Memperkuat sanitasi Markdown anti-XSS di `src/lib/utils/markdown.ts` (`marked` HTML escape + `DOMPurify`).
+  - Menambahkan `SkeletonWorkspace.svelte`, `AssistantHub.svelte` (riwayat chat persisten, Smart Paste auto-detect + kartu preview yang bisa diedit sebelum simpan, voice, shortcut `Cmd/Ctrl+K`), `UrgencyRadar.svelte` (Overdue, Due Soon ≤ 48 jam, Fokus Hari Ini + 1-klik selesai dengan **Toast Undo**), `ReportGeneratorModal.svelte` (WA/Email copy-ready), `BoardView.svelte`, serta memperbarui `SettingsModal.svelte` (Custom Personality Prompt + BYOK key per provider di `localStorage`).
+- **Hasil Verifikasi Akhir**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (✔ done)**.
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - Smoke test HTTP (`http://localhost:5174`): `GET /` unauthenticated → `303` ke `/login`, `GET /login` → `200`, `GET /api/tasks` unauthenticated → `401`, `GET /api/ping` → `200` (`status: online`, `ai_test_response: OK`).

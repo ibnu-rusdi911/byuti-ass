@@ -20,6 +20,7 @@
 		"@sveltejs/adapter-cloudflare": "^7.2.10",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@types/dompurify": "^3.2.0",
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
@@ -27,7 +28,9 @@
 		"wrangler": "^4.124.0"
 	},
 	"dependencies": {
+		"@supabase/ssr": "^0.12.7",
 		"@supabase/supabase-js": "^2.112.3",
+		"dompurify": "^3.5.1",
 		"marked": "^18.0.10"
 	}
 }

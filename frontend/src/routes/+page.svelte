@@ -1,73 +1,99 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Icon from '$lib/components/Icon.svelte';
-  import TaskCard from '$lib/components/TaskCard.svelte';
-  import ChatDock from '$lib/components/ChatDock.svelte';
+  import SkeletonWorkspace from '$lib/components/SkeletonWorkspace.svelte';
+  import AssistantHub from '$lib/components/AssistantHub.svelte';
+  import UrgencyRadar from '$lib/components/UrgencyRadar.svelte';
+  import BoardView from '$lib/components/BoardView.svelte';
   import TaskDetailModal from '$lib/components/TaskDetailModal.svelte';
   import TaskFormModal from '$lib/components/TaskFormModal.svelte';
+  import ReportGeneratorModal from '$lib/components/ReportGeneratorModal.svelte';
   import StorageDrawer from '$lib/components/StorageDrawer.svelte';
   import NotificationsDrawer from '$lib/components/NotificationsDrawer.svelte';
   import SettingsModal from '$lib/components/SettingsModal.svelte';
   import ConfirmToast from '$lib/components/ConfirmToast.svelte';
   import type {
+    BriefingItem,
+    BriefingType,
+    ByokKeys,
     ChatMessage,
     ConfirmState,
-    NotificationItem,
+    ExtractedTaskPreview,
     ServerStatus,
     Task,
     TaskFormState,
     TaskLog,
     ToastMsg,
-    UserSettings
+    UserProfile
   } from '$lib/types';
 
-  // ==== STATE UTAMA ====
+  let { data } = $props();
+
+  const initialProfile = untrack((): UserProfile => {
+    const base: UserProfile = {
+      id: data.user?.id || '',
+      email: data.user?.email || null,
+      display_name: (data.user?.user_metadata?.full_name as string) || 'Bos',
+      avatar_url: (data.user?.user_metadata?.avatar_url as string) || null,
+      assistant_name: 'Asisten',
+      timezone: 'Asia/Jakarta',
+      morning_briefing_time: '07:00',
+      evening_briefing_time: '17:00',
+      weekly_recap_day: 5,
+      custom_personality_prompt: '',
+      ai_provider: 'gemini',
+      preferred_model: 'gemini-3.5-flash-lite',
+      plan_tier: 'byok',
+      ui_theme: 'light'
+    };
+    return data.profile ? { ...base, ...data.profile } : base;
+  });
+
+  let profile = $state<UserProfile>(initialProfile);
+  let byokKeys = $state<ByokKeys>({ gemini: '', openai: '', claude: '' });
+
   let tasks = $state<Task[]>([]);
-  let chatHistory = $state<ChatMessage[]>([{ role: 'bot', text: 'Halo bos! Ada tugas apa hari ini?' }]);
+  let chatHistory = $state<ChatMessage[]>([]);
+  let briefings = $state<BriefingItem[]>([]);
+  let pendingPreview = $state<ExtractedTaskPreview[]>([]);
+
+  let activeView = $state<'assistant' | 'board'>('assistant');
   let inputMessage = $state<string>('');
+  let pasteMode = $state<boolean>(false);
   let isLoading = $state<boolean>(false);
   let isFetchingData = $state<boolean>(true);
   let currentHour = $state<number>(new Date().getHours());
-  let activeTab = $state<string>('todo');
-  let chatOpen = $state<boolean>(false);
+
+  let assistantHubRef: AssistantHub | undefined = $state();
 
   let selectedTask = $state<Task | null>(null);
   let taskLogs = $state<TaskLog[]>([]);
-
-  let selectedTag = $state<string>('');
   let showForm = $state<boolean>(false);
   let isEditing = $state<boolean>(false);
   let formTask = $state<TaskFormState>({
     title: '',
     status: 'todo',
     priority: 'medium',
+    project_or_client: '',
+    requester: '',
     notes: '',
     tags: '',
     links: [],
     start_date: '',
-    due_date: '',
-    end_date: ''
+    due_date: ''
   });
 
   let showHiddenPanel = $state<boolean>(false);
+  let showNotifications = $state<boolean>(false);
+  let showSettings = $state<boolean>(false);
+  let showReportModal = $state<boolean>(false);
+
   let draggedTask = $state<Task | null>(null);
-  let selectedArchiveIds = $state<Array<string | number>>([]);
+  let selectedArchiveIds = $state<string[]>([]);
   let deleteBeforeDate = $state<string>('');
 
   let isListening = $state<boolean>(false);
   let recognition: any;
-
-  let userSettings = $state<UserSettings>({
-    userName: 'Bos',
-    assistantName: 'Asisten Kanban',
-    morningTime: '07:00',
-    eveningTime: '17:00'
-  });
-  let notifications = $state<NotificationItem[]>([]);
-  let unreadCount = $derived(notifications.filter((n) => !n.isRead).length);
-  let showSettings = $state<boolean>(false);
-  let showNotifications = $state<boolean>(false);
-  let lastBriefing = $state({ morning: '', evening: '' });
 
   let toasts = $state<ToastMsg[]>([]);
   let confirmState = $state<ConfirmState>({
@@ -78,25 +104,23 @@
   });
 
   let serverStatus = $state<ServerStatus>('checking');
-  let serverMessage = $state<string>('Menghubungkan ke server...');
+  let serverMessage = $state<string>('Menghubungkan ke server AI...');
 
-  function statusIs(task: Task, value: string): boolean {
-    return (task.status || '').toString().trim().toLowerCase() === value;
-  }
-
-  let mainBoardTasks = $derived(
-    tasks.filter((t) => statusIs(t, 'todo') || statusIs(t, 'doing') || statusIs(t, 'done'))
+  let unreadCount = $derived(briefings.filter((b) => !b.is_read).length);
+  let pendingTasks = $derived(tasks.filter((t) => (t.status || '').toLowerCase() === 'pending'));
+  let archivedTasks = $derived(tasks.filter((t) => (t.status || '').toLowerCase() === 'archived'));
+  let activeTasks = $derived(
+    tasks.filter((t) => ['todo', 'doing', 'pending'].includes((t.status || '').toLowerCase()))
   );
-  let availableTags = $derived([...new Set(mainBoardTasks.flatMap((t) => t.tags || []))]);
-  let filteredMainTasks = $derived(
-    selectedTag ? mainBoardTasks.filter((t) => t.tags && t.tags.includes(selectedTag)) : mainBoardTasks
+  let availableClients = $derived(
+    [
+      ...new Set(
+        tasks
+          .flatMap((t) => [t.project_or_client, t.requester, ...(t.tags || [])])
+          .filter((v): v is string => Boolean(v && v.trim()))
+      )
+    ]
   );
-
-  let todoTasks = $derived(filteredMainTasks.filter((t) => statusIs(t, 'todo')));
-  let doingTasks = $derived(filteredMainTasks.filter((t) => statusIs(t, 'doing')));
-  let doneTasks = $derived(filteredMainTasks.filter((t) => statusIs(t, 'done')));
-  let pendingTasks = $derived(tasks.filter((t) => statusIs(t, 'pending')));
-  let archivedTasks = $derived(tasks.filter((t) => statusIs(t, 'archived')));
 
   let dynamicGreeting = $derived.by(() => {
     if (currentHour >= 3 && currentHour < 11) return 'Selamat Pagi';
@@ -105,12 +129,46 @@
     return 'Selamat Malam';
   });
 
-  function showToast(message: string, type: 'info' | 'error' | 'success' = 'info') {
-    const id = Date.now();
-    toasts = [...toasts, { id, message, type }];
+  let currentByokKey = $derived(byokKeys[profile.ai_provider]?.trim() || '');
+  let usingByok = $derived(Boolean(currentByokKey));
+
+  function applyTheme(theme: string) {
+    if (typeof document === 'undefined') return;
+    const resolved =
+      theme === 'dark'
+        ? 'dark'
+        : theme === 'light'
+          ? 'light'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+  }
+
+  $effect(() => {
+    applyTheme(profile.ui_theme);
+  });
+
+  $effect(() => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('byuti_byok_keys', JSON.stringify(byokKeys));
+    }
+  });
+
+  function showToast(
+    message: string,
+    type: 'info' | 'error' | 'success' = 'info',
+    undo?: { label: string; action: () => void }
+  ) {
+    const id = Date.now() + Math.floor(Math.random() * 100);
+    toasts = [...toasts, { id, message, type, undoLabel: undo?.label, onUndo: undo?.action }];
     setTimeout(() => {
       toasts = toasts.filter((t) => t.id !== id);
-    }, 3000);
+    }, undo ? 5000 : 3200);
+  }
+
+  function dismissToast(id: number) {
+    toasts = toasts.filter((t) => t.id !== id);
   }
 
   function askConfirm(message: string): Promise<boolean> {
@@ -130,42 +188,42 @@
     });
   }
 
-  function buildTaskContext() {
-    return tasks.map((t) => ({
-      id: t.id,
-      judul: t.title,
-      status: t.status,
-      prioritas: t.priority,
-      tags: t.tags,
-      updated_at: t.updated_at,
-      deadline: t.due_date ? new Date(t.due_date).toLocaleDateString('id-ID') : 'tidak ada'
-    }));
+  function buildAiHeaders(): Record<string, string> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (currentByokKey) {
+      headers['x-byok-api-key'] = currentByokKey;
+    }
+    return headers;
   }
 
-  async function fetchTasks(isInitialLoad: boolean = false) {
-    if (isInitialLoad) isFetchingData = true;
-    try {
-      const res = await fetch('/api/tasks');
-      const { data, error } = await res.json();
-      if (!error && Array.isArray(data)) tasks = data;
-    } catch {
-      if (isInitialLoad) showToast('⚠️ Gagal memuat daftar tugas.', 'error');
-    } finally {
-      if (isInitialLoad) isFetchingData = false;
-    }
+  async function fetchTasks() {
+    const res = await fetch('/api/tasks');
+    const { data: rows, error } = await res.json();
+    if (!error && Array.isArray(rows)) tasks = rows;
+  }
+
+  async function fetchMessages() {
+    const res = await fetch('/api/messages');
+    const { data: rows, error } = await res.json();
+    if (!error && Array.isArray(rows)) chatHistory = rows;
+  }
+
+  async function fetchBriefings() {
+    const res = await fetch('/api/briefings');
+    const { data: rows, error } = await res.json();
+    if (!error && Array.isArray(rows)) briefings = rows;
   }
 
   async function checkServerHealth() {
     try {
       const res = await fetch('/api/ping');
-      const data = await res.json();
-
-      if (res.ok && data.status === 'online') {
+      const result = await res.json();
+      if (res.ok && result.status === 'online') {
         serverStatus = 'online';
-        serverMessage = data.message || 'AI Aktif';
+        serverMessage = result.message || 'AI Aktif';
       } else {
         serverStatus = 'offline';
-        serverMessage = data.error || 'AI bermasalah';
+        serverMessage = result.error || 'AI bermasalah';
       }
     } catch {
       serverStatus = 'offline';
@@ -173,77 +231,127 @@
     }
   }
 
-  async function openTaskModal(task: Task) {
-    selectedTask = task;
-    taskLogs = [];
-    if (!task.id) return;
-    const res = await fetch(`/api/logs?taskId=${task.id}`);
-    const { data, error } = await res.json();
-    if (!error && data) taskLogs = data;
+  async function toggleTheme() {
+    const nextTheme = profile.ui_theme === 'dark' ? 'light' : 'dark';
+    profile.ui_theme = nextTheme;
+    await fetch('/api/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ui_theme: nextTheme })
+    });
   }
 
-  function closeTaskModal() {
-    selectedTask = null;
+  async function saveProfile() {
+    const res = await fetch('/api/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        display_name: profile.display_name,
+        assistant_name: profile.assistant_name,
+        timezone: profile.timezone,
+        morning_briefing_time: profile.morning_briefing_time,
+        evening_briefing_time: profile.evening_briefing_time,
+        weekly_recap_day: Number(profile.weekly_recap_day),
+        custom_personality_prompt: profile.custom_personality_prompt,
+        ai_provider: profile.ai_provider,
+        preferred_model: profile.preferred_model,
+        ui_theme: profile.ui_theme
+      })
+    });
+    const { data: updated, error } = await res.json();
+    if (error) {
+      showToast('⚠️ Gagal menyimpan pengaturan.', 'error');
+    } else if (updated) {
+      profile = { ...profile, ...updated };
+      showToast('✨ Pengaturan tersimpan & tersinkron!', 'success');
+    }
   }
 
-  async function sendMessage() {
-    if (!inputMessage.trim()) return;
+  async function sendMessage(overrideText?: string, forceMode?: 'chat' | 'extract_preview') {
+    const text = (overrideText ?? inputMessage).trim();
+    if (!text) return;
 
-    const userText = inputMessage;
-    chatHistory = [...chatHistory, { role: 'user', text: userText }];
-    inputMessage = '';
+    const mode = forceMode ?? (pasteMode ? 'extract_preview' : 'chat');
+    const inputMode = mode === 'extract_preview' ? 'paste' : isListening ? 'voice' : 'text';
+
+    if (!overrideText) {
+      inputMessage = '';
+      pasteMode = false;
+    }
+
+    chatHistory = [...chatHistory, { role: 'user', input_mode: inputMode, content: text }];
     isLoading = true;
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: userText,
-          task_context: buildTaskContext(),
-          user_name: userSettings.userName,
-          assistant_name: userSettings.assistantName
-        })
+        headers: buildAiHeaders(),
+        body: JSON.stringify({ mode, message: text, input_mode: inputMode })
       });
-      const data = await res.json();
+      const result = await res.json();
 
-      if (data.success) {
-        chatHistory = [...chatHistory, { role: 'bot', text: data.reply }];
-        if (data.action_taken !== 'chat') await fetchTasks();
+      if (result.success) {
+        chatHistory = [
+          ...chatHistory,
+          { role: 'assistant', content: result.reply, action_taken: result.action_taken }
+        ];
+        if (result.mode === 'extract_preview' && Array.isArray(result.preview_tasks)) {
+          pendingPreview = result.preview_tasks;
+        } else if (result.action_taken !== 'chat') {
+          await fetchTasks();
+        }
       } else {
-        chatHistory = [...chatHistory, { role: 'bot', text: 'Error: ' + data.error }];
+        chatHistory = [
+          ...chatHistory,
+          { role: 'assistant', content: `⚠️ ${result.error || result.reply || 'Terjadi kesalahan.'}` }
+        ];
       }
     } catch {
-      chatHistory = [...chatHistory, { role: 'bot', text: 'Gagal menghubungi backend.' }];
+      chatHistory = [
+        ...chatHistory,
+        { role: 'assistant', content: '⚠️ Gagal menghubungi server AI.' }
+      ];
     }
+
     isLoading = false;
   }
 
-  function exportToCSV() {
-    if (tasks.length === 0) {
-      showToast('⚠️ Tidak ada tugas untuk diexport!', 'error');
+  async function savePreviewTasks() {
+    const selected = pendingPreview.filter((t) => t.selected !== false && t.title.trim());
+    if (selected.length === 0) return;
+
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(selected)
+    });
+    const { data: created, error } = await res.json();
+    if (error) {
+      showToast('⚠️ Gagal menyimpan tugas dari preview.', 'error');
       return;
     }
-    const headers = ['Title', 'Status', 'Priority', 'Start Date', 'Due Date', 'Notes'];
-    const rows = tasks.map((t) =>
-      [
-        `"${t.title || ''}"`,
-        `"${t.status || ''}"`,
-        `"${t.priority || ''}"`,
-        `"${t.start_date || t.start_time || ''}"`,
-        `"${t.due_date || ''}"`,
-        `"${(t.notes || '').replace(/"/g, '""')}"`
-      ].join(',')
-    );
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-    const link = document.createElement('a');
-    link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `tugas_kanban_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    showToast('✨ Berhasil mengexport data ke CSV!', 'success');
+    pendingPreview = [];
+    await fetchTasks();
+    showToast(`✅ ${created?.length || selected.length} tugas berhasil ditambahkan!`, 'success');
+  }
+
+  async function clearChatHistory() {
+    const ok = await askConfirm('Hapus seluruh riwayat percakapan dengan asisten?');
+    if (!ok) return;
+    await fetch('/api/messages', { method: 'DELETE' });
+    chatHistory = [];
+    pendingPreview = [];
+    showToast('Riwayat chat dibersihkan.', 'info');
+  }
+
+  async function openTaskModal(task: Task) {
+    selectedTask = task;
+    taskLogs = [];
+    if (!task.id) return;
+    const res = await fetch(`/api/logs?taskId=${task.id}`);
+    const { data: rows, error } = await res.json();
+    if (!error && rows) taskLogs = rows;
   }
 
   function openAddForm() {
@@ -251,12 +359,13 @@
       title: '',
       status: 'todo',
       priority: 'medium',
+      project_or_client: '',
+      requester: '',
       notes: '',
       tags: '',
       links: [{ title: '', url: '' }],
       start_date: '',
-      due_date: '',
-      end_date: ''
+      due_date: ''
     };
     isEditing = false;
     showForm = true;
@@ -264,51 +373,52 @@
 
   function openEditForm(taskToEdit: Task | null = null, event: Event | null = null) {
     if (event) event.stopPropagation();
-    const targetTask = taskToEdit || selectedTask;
-    if (!targetTask) return;
+    const target = taskToEdit || selectedTask;
+    if (!target) return;
 
-    const parsedLinks = Array.isArray(targetTask.external_links)
-      ? targetTask.external_links.map((l) => (typeof l === 'string' ? { title: 'Link Referensi', url: l } : l))
+    const parsedLinks = Array.isArray(target.external_links)
+      ? target.external_links.map((l) => (typeof l === 'string' ? { title: 'Link', url: l } : l))
       : [];
 
-    const startValue = targetTask.start_date || targetTask.start_time || '';
-
     formTask = {
-      id: targetTask.id,
-      title: targetTask.title || '',
-      status: targetTask.status || 'todo',
-      priority: targetTask.priority || 'medium',
-      notes: targetTask.notes || '',
-      tags: targetTask.tags ? targetTask.tags.join(', ') : '',
+      id: target.id,
+      title: target.title || '',
+      status: target.status || 'todo',
+      priority: target.priority || 'medium',
+      project_or_client: target.project_or_client || '',
+      requester: target.requester || '',
+      notes: target.notes || '',
+      tags: target.tags ? target.tags.join(', ') : '',
       links: parsedLinks,
-      start_date: startValue ? startValue.slice(0, 16) : '',
-      due_date: targetTask.due_date ? targetTask.due_date.slice(0, 16) : '',
-      end_date: targetTask.end_date ? targetTask.end_date.slice(0, 16) : ''
+      start_date: target.start_date ? target.start_date.slice(0, 16) : '',
+      due_date: target.due_date ? target.due_date.slice(0, 16) : ''
     };
     isEditing = true;
     showForm = true;
-    closeTaskModal();
+    selectedTask = null;
   }
 
   async function saveManual() {
-    if (!formTask.title || formTask.title.trim() === '') {
+    if (!formTask.title.trim()) {
       showToast('⚠️ Judul tugas tidak boleh kosong!', 'error');
       return;
     }
+
     const validLinks = formTask.links.filter((l) => l.url && l.url.trim() !== '');
     const payload = {
       title: formTask.title.trim(),
       status: formTask.status,
       priority: formTask.priority,
+      project_or_client: formTask.project_or_client.trim() || null,
+      requester: formTask.requester.trim() || null,
       notes: formTask.notes,
       tags: formTask.tags ? formTask.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
       external_links: validLinks,
       start_date: formTask.start_date ? new Date(formTask.start_date).toISOString() : null,
-      due_date: formTask.due_date ? new Date(formTask.due_date).toISOString() : null,
-      end_date: formTask.end_date ? new Date(formTask.end_date).toISOString() : null
+      due_date: formTask.due_date ? new Date(formTask.due_date).toISOString() : null
     };
 
-    if (isEditing) {
+    if (isEditing && formTask.id) {
       await fetch('/api/tasks', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -321,64 +431,55 @@
         body: JSON.stringify(payload)
       });
     }
+
     showForm = false;
     await fetchTasks();
+    showToast('✅ Tugas tersimpan.', 'success');
   }
 
-  async function quickDelete(task: Task, event: Event | null = null) {
-    if (event) event.stopPropagation();
-    const ok = await askConfirm(`Yakin ingin mengarsipkan tugas "${task.title}"?`);
-    if (!ok) return;
-
-    await fetch('/api/tasks', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: task.id, payload: { status: 'archived' } })
-    });
-    if (selectedTask && selectedTask.id === task.id) closeTaskModal();
-    await fetchTasks();
-  }
-
-  function handleDragStart(e: DragEvent, task: Task) {
-    draggedTask = task;
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    const target = e.currentTarget as HTMLElement | null;
-    setTimeout(() => target?.classList.add('dragging'), 0);
-  }
-
-  function handleDragEnd(e: DragEvent) {
-    const target = e.currentTarget as HTMLElement | null;
-    target?.classList.remove('dragging');
-    draggedTask = null;
-  }
-
-  async function handleDrop(e: DragEvent, newStatus: string) {
-    e.preventDefault();
-    if (!draggedTask || draggedTask.status === newStatus) return;
-
-    const previousStatus = draggedTask.status;
-    draggedTask.status = newStatus;
+  async function updateTaskStatusOptimistic(task: Task, newStatus: string, label: string) {
+    if (!task.id || task.status === newStatus) return;
+    const prevStatus = task.status;
+    task.status = newStatus;
     tasks = [...tasks];
 
     const res = await fetch('/api/tasks', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: draggedTask.id, payload: { status: newStatus } })
+      body: JSON.stringify({ id: task.id, payload: { status: newStatus } })
     });
     const { error } = await res.json();
 
     if (error) {
-      draggedTask.status = previousStatus;
+      task.status = prevStatus;
       tasks = [...tasks];
-      showToast('⚠️ Gagal memindahkan tugas.', 'error');
-    } else {
-      await fetchTasks();
+      showToast('⚠️ Gagal memperbarui status.', 'error');
+      return;
     }
+
+    await fetchTasks();
+    showToast(`${label}: "${task.title}"`, 'success', {
+      label: 'Undo',
+      action: async () => {
+        await fetch('/api/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: task.id, payload: { status: prevStatus } })
+        });
+        await fetchTasks();
+      }
+    });
+  }
+
+  function quickArchive(task: Task, event: Event | null = null) {
+    if (event) event.stopPropagation();
+    if (selectedTask?.id === task.id) selectedTask = null;
+    updateTaskStatusOptimistic(task, 'archived', 'Diarsipkan');
   }
 
   async function hardDelete(task: Task, event: Event | null = null) {
     if (event) event.stopPropagation();
-    const ok = await askConfirm(`HAPUS PERMANEN tugas "${task.title}"? Data akan lenyap selamanya.`);
+    const ok = await askConfirm(`Hapus permanen tugas "${task.title}"? Data akan lenyap selamanya.`);
     if (!ok) return;
 
     await fetch('/api/tasks', {
@@ -386,13 +487,13 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'single', id: task.id })
     });
-    if (selectedTask && selectedTask.id === task.id) closeTaskModal();
+    if (selectedTask?.id === task.id) selectedTask = null;
     await fetchTasks();
   }
 
   async function deleteSelectedArchives() {
     if (selectedArchiveIds.length === 0) return;
-    const ok = await askConfirm(`HAPUS PERMANEN ${selectedArchiveIds.length} tugas terpilih dari database?`);
+    const ok = await askConfirm(`Hapus permanen ${selectedArchiveIds.length} tugas terpilih?`);
     if (!ok) return;
 
     await fetch('/api/tasks', {
@@ -406,7 +507,7 @@
 
   async function deleteAllArchives() {
     if (archivedTasks.length === 0) return;
-    const ok = await askConfirm('Yakin ingin MENGOSONGKAN SELURUH ARSIP secara permanen?');
+    const ok = await askConfirm('Kosongkan seluruh arsip secara permanen?');
     if (!ok) return;
 
     await fetch('/api/tasks', {
@@ -420,21 +521,150 @@
 
   async function deleteArchivesByDate() {
     if (!deleteBeforeDate) return;
-    const ok = await askConfirm(`Hapus permanen semua tugas arsip yang dibuat sebelum tanggal ${deleteBeforeDate}?`);
+    const ok = await askConfirm(`Hapus permanen arsip sebelum tanggal ${deleteBeforeDate}?`);
     if (!ok) return;
 
-    const targetDate = new Date(deleteBeforeDate).toISOString();
     await fetch('/api/tasks', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'by_date', date: targetDate })
+      body: JSON.stringify({ type: 'by_date', date: new Date(deleteBeforeDate).toISOString() })
     });
     await fetchTasks();
   }
 
+  function handleDragStart(e: DragEvent, task: Task) {
+    draggedTask = task;
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    const target = e.currentTarget as HTMLElement | null;
+    setTimeout(() => target?.classList.add('dragging'), 0);
+  }
+
+  function handleDragEnd(e: DragEvent) {
+    (e.currentTarget as HTMLElement | null)?.classList.remove('dragging');
+    draggedTask = null;
+  }
+
+  async function handleDrop(e: DragEvent, newStatus: string) {
+    e.preventDefault();
+    if (!draggedTask || draggedTask.status === newStatus) return;
+    const moved = draggedTask;
+    draggedTask = null;
+    await updateTaskStatusOptimistic(moved, newStatus, `Dipindah ke ${newStatus.toUpperCase()}`);
+  }
+
+  async function triggerBriefing(type: BriefingType) {
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: buildAiHeaders(),
+        body: JSON.stringify({ mode: 'briefing', briefing_type: type })
+      });
+      const result = await res.json();
+      if (result.success) {
+        await fetchBriefings();
+        showToast('✨ Briefing baru siap dibaca di panel Briefing.', 'info');
+      } else {
+        showToast(`⚠️ ${result.error || 'Gagal membuat briefing.'}`, 'error');
+      }
+    } catch {
+      showToast('⚠️ Gagal menghubungi server AI.', 'error');
+    }
+  }
+
+  async function generateReport(params: {
+    scope: 'today' | 'week' | 'all_active' | 'client';
+    client_filter: string;
+    save_to_history: boolean;
+  }) {
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: buildAiHeaders(),
+        body: JSON.stringify({ mode: 'report', report_options: params })
+      });
+      const result = await res.json();
+      if (result.success) {
+        if (params.save_to_history) await fetchBriefings();
+        return { title: result.title, wa_text: result.wa_text, email_text: result.email_text };
+      }
+      showToast(`⚠️ ${result.error || 'Gagal membuat laporan.'}`, 'error');
+    } catch {
+      showToast('⚠️ Gagal menghubungi server AI.', 'error');
+    }
+    return null;
+  }
+
+  function hasBriefingToday(type: BriefingType): boolean {
+    const todayStr = new Date().toLocaleDateString('id-ID');
+    return briefings.some(
+      (b) => b.type === type && new Date(b.created_at).toLocaleDateString('id-ID') === todayStr
+    );
+  }
+
+  function checkBriefingTime() {
+    if (serverStatus === 'offline') return;
+    const now = new Date();
+    const hhmm = now.toTimeString().slice(0, 5);
+    const morning = profile.morning_briefing_time.slice(0, 5);
+    const evening = profile.evening_briefing_time.slice(0, 5);
+
+    if (hhmm >= morning && hhmm < '12:00' && !hasBriefingToday('morning_briefing')) {
+      triggerBriefing('morning_briefing');
+    } else if (hhmm >= evening && hhmm < '23:59' && !hasBriefingToday('evening_briefing')) {
+      triggerBriefing('evening_briefing');
+    }
+  }
+
+  async function markAllBriefingsRead() {
+    briefings = briefings.map((b) => ({ ...b, is_read: true }));
+    await fetch('/api/briefings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ all: true })
+    });
+  }
+
+  async function deleteBriefings(payload: { type: 'single' | 'bulk' | 'all'; id?: string; ids?: string[] }) {
+    await fetch('/api/briefings', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    await fetchBriefings();
+  }
+
+  function exportToCSV() {
+    if (tasks.length === 0) {
+      showToast('⚠️ Tidak ada tugas untuk diexport!', 'error');
+      return;
+    }
+    const headers = ['Title', 'Status', 'Priority', 'Client', 'Requester', 'Start Date', 'Due Date', 'Notes'];
+    const rows = tasks.map((t) =>
+      [
+        `"${t.title || ''}"`,
+        `"${t.status || ''}"`,
+        `"${t.priority || ''}"`,
+        `"${t.project_or_client || ''}"`,
+        `"${t.requester || ''}"`,
+        `"${t.start_date || ''}"`,
+        `"${t.due_date || ''}"`,
+        `"${(t.notes || '').replace(/"/g, '""')}"`
+      ].join(',')
+    );
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+    const link = document.createElement('a');
+    link.setAttribute('href', encodeURI(csvContent));
+    link.setAttribute('download', `tugas_asisten_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast('✨ Data berhasil diexport ke CSV!', 'success');
+  }
+
   function toggleVoiceInput() {
     if (!recognition) {
-      showToast('⚠️ Maaf, browser kamu tidak mendukung fitur voice input.', 'error');
+      showToast('⚠️ Browser ini belum mendukung voice input. Gunakan Chrome/Edge.', 'error');
       return;
     }
     if (isListening) {
@@ -445,70 +675,31 @@
     }
   }
 
-  async function triggerAutoBriefing(type: 'pagi' | 'sore') {
-    const promptText =
-      type === 'pagi'
-        ? `SYSTEM_AUTO_BRIEFING: Ini briefing Pagi. Berikan sapaan selamat pagi yang menyemangati kepada ${userSettings.userName}. Fokus bacakan tugas-tugas yang berstatus 'todo' atau 'doing' yang bisa dikerjakan hari ini, beserta informasi deadline-nya jika ada. Jangan buat/update data.`
-        : `SYSTEM_AUTO_BRIEFING: Ini briefing Sore. Berikan sapaan selamat sore kepada ${userSettings.userName}, dan berikan ringkasan tugas yang masih belum selesai serta tugas apa saja yang perlu disiapkan untuk besok. Jangan buat/update data.`;
-
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: promptText,
-          task_context: buildTaskContext(),
-          user_name: userSettings.userName,
-          assistant_name: userSettings.assistantName
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        notifications = [
-          {
-            id: Date.now(),
-            title: `Briefing ${type === 'pagi' ? 'Pagi' : 'Sore'} dari ${userSettings.assistantName}`,
-            message: data.reply,
-            date: new Date().toISOString(),
-            isRead: false
-          },
-          ...notifications
-        ];
-        showToast(`✨ Briefing ${type} berhasil dimuat!`, 'info');
-      }
-    } catch {
-      showToast('⚠️ Gagal mengambil briefing dari AI.', 'error');
+  function handleGlobalKeydown(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      activeView = 'assistant';
+      assistantHubRef?.focusComposer();
+    } else if (e.key === 'Escape') {
+      showHiddenPanel = false;
+      showNotifications = false;
+      showSettings = false;
+      showReportModal = false;
+      showForm = false;
+      selectedTask = null;
     }
   }
-
-  function checkBriefingTime() {
-    const now = new Date();
-    const currentTimeStr = now.toTimeString().slice(0, 5);
-    const todayStr = now.toLocaleDateString('id-ID');
-
-    if (currentTimeStr >= userSettings.morningTime && currentTimeStr < '12:00') {
-      if (lastBriefing.morning !== todayStr) {
-        triggerAutoBriefing('pagi');
-        lastBriefing.morning = todayStr;
-        localStorage.setItem('kanban_briefing_track', JSON.stringify(lastBriefing));
-      }
-    } else if (currentTimeStr >= userSettings.eveningTime && currentTimeStr < '23:59') {
-      if (lastBriefing.evening !== todayStr) {
-        triggerAutoBriefing('sore');
-        lastBriefing.evening = todayStr;
-        localStorage.setItem('kanban_briefing_track', JSON.stringify(lastBriefing));
-      }
-    }
-  }
-
-  $effect(() => {
-    localStorage.setItem('kanban_settings', JSON.stringify(userSettings));
-  });
-  $effect(() => {
-    localStorage.setItem('kanban_notifs', JSON.stringify(notifications));
-  });
 
   onMount(() => {
+    const savedKeys = localStorage.getItem('byuti_byok_keys');
+    if (savedKeys) {
+      try {
+        byokKeys = { ...byokKeys, ...JSON.parse(savedKeys) };
+      } catch {
+        // abaikan JSON rusak
+      }
+    }
+
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -523,234 +714,136 @@
           .map((result: any) => result[0].transcript)
           .join('');
       };
-      recognition.onerror = (event: any) => {
-        console.error('Mic error:', event.error);
-        isListening = false;
-      };
+      recognition.onerror = () => { isListening = false; };
     }
 
     const initApp = async () => {
-      const savedSettings = localStorage.getItem('kanban_settings');
-      if (savedSettings) userSettings = { ...userSettings, ...JSON.parse(savedSettings) };
-
-      const savedNotifs = localStorage.getItem('kanban_notifs');
-      if (savedNotifs) {
-        notifications = JSON.parse(savedNotifs);
-      } else {
-        notifications = [
-          {
-            id: Date.now(),
-            title: 'Sistem Diperbarui',
-            message: 'Halo! Semua akses database sekarang aman disembunyikan di sisi Server.',
-            date: new Date().toISOString(),
-            isRead: false
-          }
-        ];
-      }
-
-      const savedTracking = localStorage.getItem('kanban_briefing_track');
-      if (savedTracking) lastBriefing = JSON.parse(savedTracking);
-
-      await Promise.all([fetchTasks(true), checkServerHealth()]);
+      isFetchingData = true;
+      await Promise.all([fetchTasks(), fetchMessages(), fetchBriefings(), checkServerHealth()]);
+      isFetchingData = false;
       checkBriefingTime();
     };
 
     initApp();
 
-    const healthInterval = setInterval(checkServerHealth, 30000);
-    const briefingInterval = setInterval(checkBriefingTime, 60000);
+    const healthTimer = setInterval(checkServerHealth, 30000);
+    const briefingTimer = setInterval(checkBriefingTime, 60000);
 
-    const handleVisibility = () => {
+    const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         currentHour = new Date().getHours();
         checkBriefingTime();
       }
     };
-    document.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      clearInterval(healthInterval);
-      clearInterval(briefingInterval);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      clearInterval(healthTimer);
+      clearInterval(briefingTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   });
 </script>
 
 <svelte:head>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <title>AI Personal Assistant | Pengatur Tugas Harian Cerdas</title>
-  <meta name="title" content="AI Personal Assistant | Pengatur Tugas Harian Cerdas" />
-  <meta
-    name="description"
-    content="Lebih dari sekadar To-Do List. Ini adalah asisten AI pribadi yang dirancang khusus untuk mengatur, melacak, dan memberikan briefing tugas harian Anda agar lebih produktif."
-  />
-  <meta
-    name="keywords"
-    content="AI Personal Assistant, Manajemen Tugas Harian, Asisten Pribadi AI, Daily Task Manager, To-Do List Cerdas, Produktivitas Pribadi, Pengatur Jadwal AI, SvelteKit, AI Briefing"
-  />
-  <meta name="author" content="Personal AI Assistant" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="AI Personal Assistant | Pengatur Tugas Harian Cerdas" />
-  <meta
-    property="og:description"
-    content="Fokus pada pekerjaan Anda, biarkan asisten AI pribadi yang mengatur prioritas dan jadwal harian. Ruang kerja personal yang 100% aman dan cerdas."
-  />
-  <meta
-    property="og:image"
-    content="https://placehold.co/1200x630/2b3350/92e3c4?text=AI+Personal+Assistant"
-  />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
+  <title>{profile.assistant_name} — Asisten Tugas Harian</title>
 </svelte:head>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') chatOpen = false; }} />
+<svelte:window onkeydown={handleGlobalKeydown} />
 
-<div class="shell">
-  <div class="topbar">
-    <div>
-      <div class="greeting">{dynamicGreeting}, {userSettings.userName}</div>
-      <div class="greeting-sub">{doingTasks.length} tugas aktif · {todoTasks.length} menunggu dikerjakan</div>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="greeting">{dynamicGreeting}, {profile.display_name}</div>
+      <div class="greeting-sub tabular-nums">
+        {activeTasks.length} tugas aktif · fokus kelola dari asisten atau papan
+      </div>
     </div>
+
+    <nav class="view-tabs" aria-label="Navigasi tampilan">
+      <button class:active={activeView === 'assistant'} onclick={() => (activeView = 'assistant')}>
+        <Icon name="sparkle" />
+        <span>Assistant</span>
+      </button>
+      <button class:active={activeView === 'board'} onclick={() => (activeView = 'board')}>
+        <Icon name="kanban" />
+        <span>Board</span>
+      </button>
+    </nav>
+
     <div class="topbar-actions">
-      <button class="icon-btn" style="position:relative;" onclick={() => (showNotifications = true)} title="Notifikasi">
+      <button class="icon-btn" onclick={toggleTheme} title="Ganti tema Light / Dark">
+        <Icon name={profile.ui_theme === 'dark' ? 'sun' : 'moon'} />
+      </button>
+      <button class="icon-btn relative" onclick={() => (showNotifications = true)} title="Briefing & Laporan">
         <Icon name="bell" />
         {#if unreadCount > 0}<span class="badge-dot"></span>{/if}
       </button>
-      <button class="icon-btn" onclick={() => (showSettings = true)} title="Pengaturan">
-        <Icon name="gear" />
+      <button class="icon-btn" onclick={() => (showHiddenPanel = true)} title="Pending & Arsip">
+        <Icon name="archive" />
       </button>
-      <button class="icon-btn" onclick={openAddForm} title="Tugas baru">
-        <Icon name="plus" />
-      </button>
-      <button class="icon-btn" onclick={exportToCSV} title="Export ke CSV">
+      <button class="icon-btn" onclick={exportToCSV} title="Export CSV">
         <Icon name="download" />
       </button>
-      <button class="export-pill" onclick={() => (showHiddenPanel = true)}>
-        <Icon name="archive" /> <span class="label">Arsip & Pending</span>
+      <button class="icon-btn" onclick={() => (showSettings = true)} title="Pengaturan & BYOK">
+        <Icon name="gear" />
       </button>
+      <form method="POST" action="/auth/logout">
+        <button class="icon-btn" type="submit" title="Keluar">
+          <Icon name="logout" />
+        </button>
+      </form>
     </div>
-  </div>
+  </header>
 
-  {#if availableTags.length > 0}
-    <div class="tag-filters">
-      <span class="filter-label">Filter</span>
-      <button class="tag-btn" class:active={selectedTag === ''} onclick={() => (selectedTag = '')}>Semua</button>
-      {#each availableTags as tag}
-        <button class="tag-btn" class:active={selectedTag === tag} onclick={() => (selectedTag = tag)}>#{tag}</button>
-      {/each}
-    </div>
-  {/if}
+  <main class="main-content">
+    {#if isFetchingData}
+      <SkeletonWorkspace />
+    {:else if activeView === 'assistant'}
+      <div class="assistant-grid">
+        <AssistantHub
+          bind:this={assistantHubRef}
+          assistantName={profile.assistant_name}
+          aiProvider={profile.ai_provider}
+          {usingByok}
+          {chatHistory}
+          bind:inputMessage
+          bind:pasteMode
+          {isLoading}
+          {isListening}
+          {serverStatus}
+          {serverMessage}
+          bind:pendingPreview
+          onSend={sendMessage}
+          onToggleVoice={toggleVoiceInput}
+          onSavePreview={savePreviewTasks}
+          onDismissPreview={() => (pendingPreview = [])}
+          onOpenReport={() => (showReportModal = true)}
+          onClearChat={clearChatHistory}
+        />
 
-  <div class="tabs">
-    <button class:active={activeTab === 'todo'} onclick={() => (activeTab = 'todo')}>To Do ({todoTasks.length})</button>
-    <button class:active={activeTab === 'doing'} onclick={() => (activeTab = 'doing')}>Doing ({doingTasks.length})</button>
-    <button class:active={activeTab === 'done'} onclick={() => (activeTab = 'done')}>Done ({doneTasks.length})</button>
-  </div>
-
-  {#if isFetchingData}
-    <div class="loading-screen">
-      <div class="loader-pulse"></div>
-      <p>Memuat ruang kerja...</p>
-    </div>
-  {:else}
-    <div class="board">
-      <div class="column-card" class:active={activeTab === 'todo'}>
-        <div class="column-head">
-          <div class="column-head-text">
-            <div class="col-title amber-dot">To Do</div>
-            <div class="col-sub">{todoTasks.length} menunggu dikerjakan</div>
-          </div>
-          <span class="count-chip">{todoTasks.length}</span>
-        </div>
-        <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => handleDrop(e, 'todo')} role="list">
-          {#each todoTasks as task (task.id ?? task.title)}
-            <TaskCard
-              {task}
-              onSelect={openTaskModal}
-              onEdit={openEditForm}
-              onArchive={quickDelete}
-              onHardDelete={hardDelete}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-            />
-          {:else}
-            <div class="empty-slot">Belum ada tugas</div>
-          {/each}
-        </div>
-        <div class="column-glow"></div>
+        <UrgencyRadar
+          {tasks}
+          onSelectTask={openTaskModal}
+          onMarkDone={(task) => updateTaskStatusOptimistic(task, 'done', 'Selesai')}
+          onAddManual={openAddForm}
+        />
       </div>
-
-      <div class="column-card" class:active={activeTab === 'doing'}>
-        <div class="column-head">
-          <div class="column-head-text">
-            <div class="col-title periwinkle-dot">Doing</div>
-            <div class="col-sub">Sedang dikerjakan saat ini</div>
-          </div>
-          <span class="count-chip">{doingTasks.length}</span>
-        </div>
-        <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => handleDrop(e, 'doing')} role="list">
-          {#each doingTasks as task (task.id ?? task.title)}
-            <TaskCard
-              {task}
-              onSelect={openTaskModal}
-              onEdit={openEditForm}
-              onArchive={quickDelete}
-              onHardDelete={hardDelete}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-            />
-          {:else}
-            <div class="empty-slot">Area kerja kosong</div>
-          {/each}
-        </div>
-        <div class="column-glow"></div>
-      </div>
-
-      <div class="column-card" class:active={activeTab === 'done'}>
-        <div class="column-head">
-          <div class="column-head-text">
-            <div class="col-title mint-dot">Done</div>
-            <div class="col-sub">Selesai baru-baru ini</div>
-          </div>
-          <span class="count-chip">{doneTasks.length}</span>
-        </div>
-        <div class="task-list" ondragover={(e) => e.preventDefault()} ondrop={(e) => handleDrop(e, 'done')} role="list">
-          {#each doneTasks as task (task.id ?? task.title)}
-            <TaskCard
-              {task}
-              onSelect={openTaskModal}
-              onEdit={openEditForm}
-              onArchive={quickDelete}
-              onHardDelete={hardDelete}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-            />
-          {:else}
-            <div class="empty-slot">Belum ada tugas</div>
-          {/each}
-        </div>
-        <div class="column-glow"></div>
-      </div>
-    </div>
-  {/if}
+    {:else}
+      <BoardView
+        {tasks}
+        onSelectTask={openTaskModal}
+        onEditTask={openEditForm}
+        onArchiveTask={quickArchive}
+        onHardDeleteTask={hardDelete}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDropColumn={handleDrop}
+        onAddManual={openAddForm}
+      />
+    {/if}
+  </main>
 </div>
-
-<ChatDock
-  bind:chatOpen
-  bind:inputMessage
-  {chatHistory}
-  {isLoading}
-  {isListening}
-  assistantName={userSettings.assistantName}
-  {serverStatus}
-  {serverMessage}
-  onSend={sendMessage}
-  onToggleVoice={toggleVoiceInput}
-/>
 
 <StorageDrawer
   bind:open={showHiddenPanel}
@@ -760,308 +853,162 @@
   bind:deleteBeforeDate
   onSelectTask={openTaskModal}
   onEditTask={openEditForm}
-  onArchiveTask={quickDelete}
+  onArchiveTask={quickArchive}
   onHardDeleteTask={hardDelete}
   onDeleteSelected={deleteSelectedArchives}
   onDeleteAll={deleteAllArchives}
   onDeleteByDate={deleteArchivesByDate}
 />
 
+<NotificationsDrawer
+  bind:open={showNotifications}
+  {briefings}
+  {unreadCount}
+  onMarkAllRead={markAllBriefingsRead}
+  onDeleteSelected={(ids) => deleteBriefings({ type: 'bulk', ids })}
+  onDeleteAll={() => deleteBriefings({ type: 'all' })}
+  onDeleteSingle={(id) => deleteBriefings({ type: 'single', id })}
+/>
+
 <TaskDetailModal
   task={selectedTask}
   {taskLogs}
-  onClose={closeTaskModal}
+  onClose={() => (selectedTask = null)}
   onEdit={() => openEditForm()}
-  onArchive={(task) => quickDelete(task)}
+  onArchive={(task) => quickArchive(task)}
 />
 
-<TaskFormModal
-  bind:open={showForm}
-  {isEditing}
-  bind:formTask
-  onSave={saveManual}
+<TaskFormModal bind:open={showForm} {isEditing} bind:formTask onSave={saveManual} />
+
+<ReportGeneratorModal
+  bind:open={showReportModal}
+  {availableClients}
+  onGenerate={generateReport}
+  onNotify={(msg, type) => showToast(msg, type)}
 />
 
 <SettingsModal
   bind:open={showSettings}
-  bind:userSettings
-  onTestBriefing={triggerAutoBriefing}
+  bind:profile
+  bind:byokKeys
+  onSaveProfile={saveProfile}
+  onTestBriefing={triggerBriefing}
 />
 
-<NotificationsDrawer
-  bind:open={showNotifications}
-  bind:notifications
-  {unreadCount}
-/>
-
-<ConfirmToast {confirmState} {toasts} />
+<ConfirmToast {confirmState} {toasts} onDismissToast={dismissToast} />
 
 <style>
-  .shell {
-    max-width: 1360px;
+  .app-shell {
+    max-width: 1380px;
     margin: 0 auto;
-    padding: 34px 40px 150px;
+    padding: 18px 24px 28px;
     min-height: 100vh;
-    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .topbar {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    padding-bottom: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
   }
 
   .greeting {
     font-family: var(--font-display);
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   .greeting-sub {
-    font-size: 13px;
-    color: var(--text-soft);
-    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--text-faint);
+    margin-top: 2px;
   }
 
-  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .view-tabs {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 3px;
+  }
 
-  .icon-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    color: var(--text-soft);
-    display: flex;
+  .view-tabs button {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-soft);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
   }
 
-  .icon-btn:hover { background: var(--glass-strong); color: var(--amber); transform: translateY(-1px); }
-  .icon-btn:active { transform: translateY(0); }
-  .icon-btn :global(svg) { width: 17px; height: 17px; }
-
-  .badge-dot {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 8px;
-    height: 8px;
-    background: var(--coral);
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px #2b3350;
+  .view-tabs button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
   }
 
-  .export-pill {
+  .view-tabs :global(svg) { width: 14px; height: 14px; }
+
+  .topbar-actions {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 0 16px;
-    height: 38px;
-    border-radius: 12px;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    color: var(--text-soft);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
   }
 
-  .export-pill:hover { background: var(--glass-strong); color: var(--text); transform: translateY(-1px); }
-  .export-pill:active { transform: translateY(0); }
-  .export-pill :global(svg) { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
-
-  .tag-filters {
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-soft);
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-bottom: 20px;
-    padding-right: 40px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, black calc(100% - 40px), transparent 100%);
-    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent 100%);
-  }
-
-  .tag-filters::-webkit-scrollbar { display: none; }
-
-  .filter-label {
-    font-size: 11.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-    margin-right: 4px;
-    flex-shrink: 0;
-  }
-
-  .tag-btn {
-    font-size: 12px;
-    font-weight: 500;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    color: var(--text-soft);
-    padding: 6px 12px;
-    border-radius: 20px;
+    justify-content: center;
     cursor: pointer;
-    flex-shrink: 0;
-    white-space: nowrap;
   }
 
-  .tag-btn.active { background: var(--glass-strong); color: var(--text); }
+  .icon-btn:hover { background: var(--surface-subtle); color: var(--text); }
+  .icon-btn :global(svg) { width: 16px; height: 16px; }
+  .icon-btn.relative { position: relative; }
 
-  .tabs { display: none; }
-
-  .board {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-  }
-
-  .column-card {
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    border-radius: 26px;
-    box-shadow: var(--glass-shadow);
-    display: flex;
-    flex-direction: column;
-    min-height: 200px;
-    max-height: calc(100vh - 260px);
-    overflow: hidden;
-    position: relative;
-  }
-
-  .column-head {
-    padding: 22px 22px 14px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-shrink: 0;
-  }
-
-  .column-head-text .col-title {
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 600;
-  }
-
-  .column-head-text .col-sub {
-    font-size: 12px;
-    color: var(--text-faint);
-    margin-top: 3px;
-  }
-
-  .col-title.amber-dot::before,
-  .col-title.periwinkle-dot::before,
-  .col-title.mint-dot::before {
-    content: "";
-    display: inline-block;
+  .badge-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: 2px;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px var(--surface);
   }
 
-  .col-title.amber-dot::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
-  .col-title.periwinkle-dot::before { background: var(--periwinkle); box-shadow: 0 0 10px var(--periwinkle); }
-  .col-title.mint-dot::before { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
-
-  .count-chip {
-    min-width: 26px;
-    height: 26px;
-    padding: 0 8px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid var(--glass-border);
-    font-size: 12px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-soft);
+  .assistant-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 18px;
+    align-items: start;
   }
 
-  .task-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 4px 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    transition: background 0.2s ease;
-  }
-
-  .task-list:hover { background: rgba(255, 255, 255, 0.02); }
-  .task-list::-webkit-scrollbar { width: 5px; }
-  .task-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 8px; }
-
-  .column-glow {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 70px;
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.10));
-    pointer-events: none;
-    border-radius: 0 0 26px 26px;
-  }
-
-  .loading-screen {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 50vh;
-    gap: 20px;
-    color: var(--text-soft);
-    font-size: 14px;
-    font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: 0.05em;
-  }
-
-  .loader-pulse {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--amber);
-    box-shadow: 0 0 20px rgba(244, 184, 118, 0.4);
-    animation: pulse-loader 1.5s infinite ease-in-out;
-  }
-
-  @media (max-width: 860px) {
-    .shell { padding: 22px 18px 150px; }
-    .topbar { flex-direction: column; align-items: flex-start; gap: 16px; padding-bottom: 16px; }
-    .greeting { font-size: 22px; }
-    .export-pill span.label { display: none; }
-    .export-pill { padding: 0 12px; }
-    .topbar-actions { width: 100%; justify-content: flex-end; }
-
-    .tabs { display: flex; gap: 8px; padding-bottom: 16px; }
-    .tabs button {
-      font-size: 12.5px;
-      font-weight: 600;
-      background: var(--glass);
-      border: 1px solid var(--glass-border);
-      color: var(--text-faint);
-      padding: 8px 13px;
-      border-radius: 12px;
-      cursor: pointer;
+  @media (max-width: 960px) {
+    .app-shell { padding: 14px 14px 20px; }
+    .assistant-grid {
+      grid-template-columns: 1fr;
     }
-    .tabs button.active { color: var(--text); background: var(--glass-strong); }
-
-    .board { grid-template-columns: 1fr; gap: 14px; }
-    .column-card { display: none; max-height: none; }
-    .column-card.active { display: flex; }
-    .task-list { max-height: 60vh; }
+    .assistant-grid > :global(:last-child) {
+      order: -1;
+    }
   }
 </style>

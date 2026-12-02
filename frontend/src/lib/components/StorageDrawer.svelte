@@ -20,7 +20,7 @@
     open: boolean;
     pendingTasks: Task[];
     archivedTasks: Task[];
-    selectedArchiveIds: Array<string | number>;
+    selectedArchiveIds: string[];
     deleteBeforeDate: string;
     onSelectTask: (task: Task) => void;
     onEditTask: (task: Task, event: Event) => void;
@@ -31,8 +31,8 @@
     onDeleteByDate: () => void;
   } = $props();
 
-  function toggleArchiveSelection(id: string | number | undefined) {
-    if (id === undefined) return;
+  function toggleArchiveSelection(id: string | undefined) {
+    if (!id) return;
     if (selectedArchiveIds.includes(id)) {
       selectedArchiveIds = selectedArchiveIds.filter((i) => i !== id);
     } else {
@@ -44,7 +44,7 @@
     if (selectedArchiveIds.length === archivedTasks.length) {
       selectedArchiveIds = [];
     } else {
-      selectedArchiveIds = archivedTasks.map((t) => t.id).filter((id): id is string | number => id !== undefined);
+      selectedArchiveIds = archivedTasks.map((t) => t.id).filter((id): id is string => Boolean(id));
     }
   }
 </script>
@@ -73,7 +73,7 @@
       {/each}
     </div>
 
-    <h3 class="section-title" style="margin-top: 40px;">Arsip ({archivedTasks.length})</h3>
+    <h3 class="section-title" style="margin-top: 28px;">Arsip ({archivedTasks.length})</h3>
 
     {#if archivedTasks.length > 0}
       <div class="archive-controls">
@@ -111,7 +111,7 @@
           <input
             type="checkbox"
             class="archive-checkbox"
-            checked={task.id !== undefined && selectedArchiveIds.includes(task.id)}
+            checked={Boolean(task.id && selectedArchiveIds.includes(task.id))}
             onchange={() => toggleArchiveSelection(task.id)}
           />
           <div class="archive-card-content">
@@ -126,7 +126,7 @@
           </div>
         </div>
       {:else}
-        <div class="empty-slot">Tong sampah bersih.</div>
+        <div class="empty-slot">Arsip bersih.</div>
       {/each}
     </div>
   </div>
@@ -135,9 +135,10 @@
 <style>
   .section-title {
     font-family: var(--font-display);
-    font-size: 14px;
+    font-size: 13.5px;
+    font-weight: 700;
     color: var(--text-soft);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border);
     padding-bottom: 8px;
     margin-bottom: 12px;
     margin-top: 0;
@@ -149,17 +150,15 @@
     gap: 8px;
     font-size: 12px;
     color: var(--text-faint);
-    margin-top: 4px;
   }
 
   .date-picker-mini {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--surface);
+    border: 1px solid var(--border);
     color: var(--text);
     padding: 4px 8px;
     border-radius: 6px;
     font-size: 11px;
     font-family: inherit;
-    color-scheme: dark;
   }
 </style>

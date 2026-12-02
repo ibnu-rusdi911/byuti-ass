@@ -19,12 +19,14 @@
 </script>
 
 {#if task}
-  {@const startTimestamp = task.start_date || task.start_time}
   <div class="modal-overlay" onclick={onClose} role="presentation">
     <div
       class="modal-content"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => { if (e.key === 'Escape') onClose(); e.stopPropagation(); }}
+      onkeydown={(e) => {
+        if (e.key === 'Escape') onClose();
+        e.stopPropagation();
+      }}
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -38,6 +40,8 @@
         <div class="modal-meta">
           <span class="badge">{task.status}</span>
           <span class="badge">{task.priority}</span>
+          {#if task.project_or_client}<span class="badge">{task.project_or_client}</span>{/if}
+          {#if task.requester}<span class="badge">Dari: {task.requester}</span>{/if}
         </div>
 
         {#if task.notes}
@@ -47,9 +51,19 @@
           </div>
         {/if}
 
-        <div class="modal-times">
-          <p><strong>Mulai:</strong> {startTimestamp ? new Date(startTimestamp).toLocaleString('id-ID') : '-'}</p>
+        {#if task.raw_source_text}
+          <details class="raw-source">
+            <summary>Lihat pesan sumber asli ({task.source_type || 'paste'})</summary>
+            <pre>{task.raw_source_text}</pre>
+          </details>
+        {/if}
+
+        <div class="modal-times tabular-nums">
+          <p><strong>Mulai:</strong> {task.start_date ? new Date(task.start_date).toLocaleString('id-ID') : '-'}</p>
           <p><strong>Deadline:</strong> {task.due_date ? new Date(task.due_date).toLocaleString('id-ID') : '-'}</p>
+          {#if task.completed_at}
+            <p><strong>Selesai:</strong> {new Date(task.completed_at).toLocaleString('id-ID')}</p>
+          {/if}
         </div>
 
         {#if task.external_links && task.external_links.length > 0}
@@ -71,11 +85,11 @@
 
         <h3>Log Perpindahan Status</h3>
         {#if taskLogs.length > 0}
-          <ul class="log-list">
+          <ul class="log-list tabular-nums">
             {#each taskLogs as log}
               <li>
                 <small>{new Date(log.changed_at).toLocaleString('id-ID')}</small>
-                Berubah dari <b>{log.old_status || 'Kosong'}</b> menjadi <b>{log.new_status}</b>
+                Berubah dari <b>{log.old_status || 'Baru'}</b> menjadi <b>{log.new_status}</b>
               </li>
             {/each}
           </ul>
@@ -88,7 +102,7 @@
         <div class="modal-actions">
           <button class="pill-btn" onclick={onEdit}><Icon name="edit" /> Edit Manual</button>
           <button class="pill-btn danger" onclick={() => onArchive(task)}>
-            <Icon name="trash" /> Hapus (Arsip)
+            <Icon name="trash" /> Arsipkan
           </button>
         </div>
       </div>
@@ -97,39 +111,57 @@
 {/if}
 
 <style>
-  .modal-meta { display: flex; gap: 8px; margin-bottom: 16px; }
+  .modal-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .badge {
     font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    padding: 4px 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 3px 9px;
     color: var(--text-soft);
   }
   .modal-notes {
-    background: rgba(255, 255, 255, 0.06);
-    padding: 14px;
-    border-radius: 14px;
-    margin-bottom: 16px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
   }
   .modal-notes strong {
+    display: block;
     font-family: var(--font-display);
-    font-size: 12px;
+    font-size: 11.5px;
     letter-spacing: 0.03em;
     text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+  .modal-notes .markdown-body { color: var(--text); font-size: 13px; }
+  .raw-source {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 12px;
+  }
+  .raw-source summary { cursor: pointer; font-weight: 600; color: var(--text-soft); }
+  .raw-source pre {
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+    font-family: var(--font-body);
     color: var(--text-soft);
   }
-  .modal-notes .markdown-body { color: var(--text-soft); font-size: 13px; }
-  .modal-times p { margin: 5px 0; font-size: 13px; color: var(--text-soft); }
-  .modal-body hr { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.10); margin: 20px 0; }
-  .modal-body h3 { font-family: var(--font-display); font-size: 13.5px; margin: 0 0 10px; font-weight: 600; }
+  .modal-times p { margin: 4px 0; font-size: 13px; color: var(--text-soft); }
+  .modal-body hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .modal-body h3 { font-family: var(--font-display); font-size: 13.5px; margin: 0 0 8px; font-weight: 700; }
   .log-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  .log-list li { padding: 8px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.1); font-size: 12.5px; color: var(--text-soft); }
+  .log-list li { padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; color: var(--text-soft); }
   .log-list small { color: var(--text-faint); display: block; margin-bottom: 2px; }
   .empty-log { font-style: italic; color: var(--text-faint); font-size: 13px; }
   .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
-  .modal-actions .pill-btn { flex: 1; justify-content: center; }
+  .modal-actions .pill-btn { flex: 1; }
 </style>

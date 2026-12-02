@@ -28,7 +28,10 @@
     <div
       class="modal-content"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => { if (e.key === 'Escape') open = false; e.stopPropagation(); }}
+      onkeydown={(e) => {
+        if (e.key === 'Escape') open = false;
+        e.stopPropagation();
+      }}
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -57,10 +60,22 @@
           <label>
             Prioritas
             <select bind:value={formTask.priority}>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
+              <option value="urgent">Urgent</option>
               <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
             </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            Proyek / Klien (Opsional)
+            <input type="text" bind:value={formTask.project_or_client} placeholder="Misal: Klien A, Website" />
+          </label>
+          <label>
+            Dari / Pengirim (Opsional)
+            <input type="text" bind:value={formTask.requester} placeholder="Misal: Pak Budi, HRD" />
           </label>
         </div>
 
@@ -113,38 +128,30 @@
   .link-url-input { flex: 2; }
 
   .remove-link-btn {
-    background: rgba(201, 80, 63, 0.15);
-    border: 1px solid rgba(201, 80, 63, 0.3);
-    color: var(--coral);
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.2s;
   }
-  .remove-link-btn:hover { background: rgba(201, 80, 63, 0.3); }
   .remove-link-btn :global(svg) { width: 14px; height: 14px; }
 
   .add-link-btn {
     background: transparent;
-    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border: 1px dashed var(--border-strong);
     color: var(--text-soft);
     font-size: 12px;
     font-weight: 600;
     padding: 8px;
-    border-radius: 10px;
+    border-radius: 9px;
     cursor: pointer;
-    transition: all 0.2s;
     width: 100%;
-    margin-top: 2px;
   }
-  .add-link-btn:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text);
-    border-color: var(--text-faint);
-  }
+  .add-link-btn:hover { background: var(--surface-subtle); color: var(--text); }
 </style>

@@ -20,15 +20,19 @@
 
 ## 2. Prinsip Desain & Arsitektur UX ("Assistant-First, Board-Second")
 
-Alih-alih menjadikan Kanban 3 kolom sebagai pusat utama layar, antarmuka diarahkan ke struktur berikut:
+Alih-alih menjadikan Kanban 3 kolom atau efek glassmorphism berat sebagai pusat utama layar, antarmuka diarahkan ke struktur **ringan, cepat (*satset*), dan responsif lintas layar**:
 
 1. **Command & Assistant Hub (Tampilan Utama)**:
    - **Today Focus / Urgency Radar**: Ringkasan cepat *Overdue*, *Due Soon (≤ 48 jam)*, dan *Fokus Hari Ini*.
-   - **Unified Input (Chat / Smart Paste / Voice)**: Kolom input utama untuk ngobrol, menempel pesan WA/email panjang, atau input suara.
+   - **Unified Input (Chat / Smart Paste / Voice)**: Kolom input utama untuk ngobrol, menempel pesan WA/email panjang, atau input suara (di HP diletakkan di area jempol bawah).
    - **Preview & Konfirmasi Ekstraksi**: Ketika AI mendeteksi ekstraksi multi-task atau perubahan massal dari teks panjang, tampilkan kartu preview agar user bisa meninjau sebelum disimpan ke database.
-   - **Quick Report Drawer/Modal**: Generator rekap harian, mingguan, dan laporan teks per klien/atasan/periode.
+   - **Quick Report Drawer/Modal**: Generator rekap harian, mingguan, dan laporan teks per klien/atasan/periode siap *Copy*.
 2. **Task Views (Sekunder / Toggle)**:
-   - Daftar prioritas (*Agenda / List View*) dan tampilan Kanban ringkas (`To Do`, `Doing`, `Done`) sebagai view opsional, ditambah penyimpanan `Pending` & `Archived`.
+   - Daftar prioritas (*Agenda / List View*) dan tampilan Kanban ringkas (`To Do`, `Doing`, `Done`) sebagai tab/view opsional, ditambah penyimpanan `Pending` & `Archived`.
+3. **Prinsip Performa UI**:
+   - **Tactile Minimalism (Solid Layered Surfaces)**: Menghindari `backdrop-filter: blur(...)` bertumpuk agar scroll dan transisi tetap 60fps di HP maupun laptop.
+   - **Skeleton Loading**: Menggunakan *content-shaped skeleton* (bukan spinner layar penuh) agar waktu muat terasa instan tanpa *layout shift*.
+   - **Warm Light + Deep Slate Dark Mode**: Mendukung kenyamanan kerja siang dan malam.
 
 ---
 
@@ -51,10 +55,11 @@ Pemisahan penyimpanan parameter dilakukan secara tegas antara **konfigurasi fung
   - `display_name`, `assistant_name`, `timezone`
   - `morning_briefing_time`, `evening_briefing_time`, `weekly_recap_day`
   - `custom_personality_prompt` (gaya bicara/persona asisten, terisolasi dari *system schema rules* inti)
-  - `ai_provider` / `preferred_model` / `plan_tier` (`byok` | `free` | `pro`)
+  - `ai_provider` (`'gemini' | 'openai' | 'claude'`, default `'gemini'` untuk lokal & testing) / `preferred_model` / `plan_tier` (`'byok' | 'free' | 'pro'`)
 - **BYOK (Bring Your Own API Key)**:
-  - Disimpan di sisi klien (`localStorage` atau `sessionStorage` sesuai pilihan user) dan dikirim hanya per-request melalui HTTPS ke BFF/Worker saat mode `byok`, **tidak pernah dicatat di log server, database plaintext, maupun response error**.
-  - Sistem tetap menyiapkan abstraksi *AI Gateway* di backend agar nantinya mudah mendukung fallback kuota bawaan / tier berlangganan (*subscribe*) tanpa merombak frontend.
+  - Disimpan di sisi klien (`localStorage` per provider) dan dikirim hanya per-request melalui header/HTTPS ke BFF/Worker saat mode `byok`, **tidak pernah dicatat di log server, database plaintext, maupun response error**.
+  - Seluruh render Markdown UI wajib disanitasi (anti-XSS) untuk melindungi kredensial di sisi klien.
+  - Sistem menyiapkan abstraksi *AI Provider Adapter* di backend (`gemini`, `openai`, `claude`) agar mudah mendukung BYOK multi-provider maupun tier berlangganan (*subscribe*) di masa depan.
 
 ---
 

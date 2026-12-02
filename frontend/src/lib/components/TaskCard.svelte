@@ -23,7 +23,6 @@
     onDragEnd?: (event: DragEvent) => void;
   } = $props();
 
-  let startTimestamp = $derived(task.start_date || task.start_time);
   let isOverdue = $derived(
     Boolean(task.due_date && new Date(task.due_date) < new Date() && task.status !== 'done' && task.status !== 'archived')
   );
@@ -36,7 +35,12 @@
   ondragstart={(e) => !isHidden && onDragStart?.(e, task)}
   ondragend={(e) => onDragEnd?.(e)}
   onclick={() => onSelect(task)}
-  onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(task); } }}
+  onkeydown={(e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(task);
+    }
+  }}
   role="button"
   tabindex="0"
 >
@@ -44,6 +48,13 @@
     <span class="task-title">{task.title}</span>
     <span class="priority-pill {task.priority}">{task.priority}</span>
   </div>
+
+  {#if task.project_or_client || task.requester}
+    <div class="context-line">
+      {#if task.project_or_client}<span class="ctx-pill">{task.project_or_client}</span>{/if}
+      {#if task.requester}<span class="ctx-from">dari {task.requester}</span>{/if}
+    </div>
+  {/if}
 
   {#if task.tags && task.tags.length > 0}
     <div class="task-tags">
@@ -57,10 +68,10 @@
     <div class="task-notes markdown-body">{@html renderMarkdown(task.notes)}</div>
   {/if}
 
-  {#if startTimestamp || task.due_date}
-    <div class="task-meta">
-      {#if startTimestamp}
-        <span><Icon name="rocket" /> Mulai · {new Date(startTimestamp).toLocaleString('id-ID')}</span>
+  {#if task.start_date || task.due_date}
+    <div class="task-meta tabular-nums">
+      {#if task.start_date}
+        <span><Icon name="rocket" /> Mulai · {new Date(task.start_date).toLocaleString('id-ID')}</span>
       {/if}
       {#if task.due_date}
         <span><Icon name="clock" /> Deadline · {new Date(task.due_date).toLocaleString('id-ID')}</span>
@@ -103,52 +114,45 @@
 
 <style>
   .task-item {
-    background: rgba(255, 255, 255, 0.85);
-    color: #2a2a35;
-    border-radius: 16px;
-    padding: 14px 14px 12px;
-    box-shadow: 0 6px 18px rgba(10, 10, 30, 0.18);
-    position: relative;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px 10px;
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    transition: transform 0.12s ease, border-color 0.12s ease;
   }
 
   .task-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(10, 10, 30, 0.26);
+    transform: translateY(-1px);
+    border-color: var(--border-strong);
   }
 
   :global(.task-item.dragging) {
     opacity: 0.5;
-    box-shadow: 0 0 0 2px var(--amber);
+    border-color: var(--accent);
   }
 
   .task-item.overdue {
-    background: rgba(255, 246, 245, 0.95);
-    box-shadow: inset 4px 0 0 var(--coral), 0 6px 18px rgba(201, 80, 63, 0.12);
+    border-left: 3px solid var(--danger);
   }
 
-  .task-item.overdue:hover {
-    box-shadow: inset 4px 0 0 var(--coral), 0 10px 26px rgba(201, 80, 63, 0.22);
-  }
-
-  .task-item.overdue .task-title { color: #a83a26; }
-  .task-item.overdue .task-meta { color: #a83a26; background: rgba(201, 80, 63, 0.08); }
+  .task-item.overdue .task-title { color: var(--danger); }
 
   .task-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 6px;
   }
 
   .task-title {
     font-family: var(--font-display);
-    font-size: 14.5px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: #201f2b;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
   }
 
   .priority-pill {
@@ -156,42 +160,62 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.03em;
-    padding: 3px 8px;
-    border-radius: 7px;
+    padding: 2px 7px;
+    border-radius: 6px;
     text-transform: uppercase;
   }
+  .priority-pill.urgent { background: var(--danger-soft); color: var(--danger); }
+  .priority-pill.high { background: var(--warning-soft); color: var(--warning); }
+  .priority-pill.medium { background: var(--info-soft); color: var(--info); }
+  .priority-pill.low { background: var(--success-soft); color: var(--success); }
 
-  .priority-pill.high { background: var(--coral-soft); color: #a83a26; }
-  .priority-pill.medium { background: var(--amber-soft); color: #966317; }
-  .priority-pill.low { background: var(--mint-soft); color: #1c7a55; }
+  .context-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
+  .ctx-pill {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    padding: 1px 7px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .ctx-from { color: var(--text-faint); }
 
   .task-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
-    margin-bottom: 8px;
+    gap: 4px;
+    margin-bottom: 6px;
   }
 
   .tag-pill {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
-    background: rgba(58, 67, 112, 0.10);
-    color: #3a4370;
-    padding: 2px 8px;
-    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 7px;
+    border-radius: 999px;
   }
 
   .task-notes.markdown-body {
     font-size: 12.5px;
-    color: #5b596a;
+    color: var(--text-soft);
     line-height: 1.45;
     margin: 0 0 8px;
   }
 
   .task-meta {
     font-size: 11px;
-    color: #7a7889;
-    background: rgba(0, 0, 0, 0.035);
+    color: var(--text-soft);
+    background: var(--surface-subtle);
     border-radius: 8px;
     padding: 6px 8px;
     display: flex;
@@ -200,18 +224,8 @@
     margin-bottom: 6px;
   }
 
-  .task-meta span {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .task-meta :global(svg) {
-    width: 12px;
-    height: 12px;
-    flex-shrink: 0;
-    opacity: 0.75;
-  }
+  .task-meta span { display: flex; align-items: center; gap: 6px; }
+  .task-meta :global(svg) { width: 12px; height: 12px; flex-shrink: 0; }
 
   .card-actions {
     display: flex;
@@ -221,22 +235,20 @@
   }
 
   .mini-icon-btn {
-    background: rgba(0, 0, 0, 0.05);
-    border: none;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
     cursor: pointer;
     width: 26px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6b6980;
-    opacity: 0.55;
-    transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    color: var(--text-soft);
   }
 
   .mini-icon-btn :global(svg) { width: 13px; height: 13px; }
-  .mini-icon-btn:hover { opacity: 1; background: rgba(0, 0, 0, 0.09); color: #2a2a35; transform: scale(1.08); }
-  .mini-icon-btn.danger { color: #c9503f; }
-  .mini-icon-btn.danger:hover { opacity: 1; background: var(--coral-soft); color: #a83a26; }
+  .mini-icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .mini-icon-btn.danger { color: var(--danger); }
+  .mini-icon-btn.danger:hover { background: var(--danger-soft); }
 </style>

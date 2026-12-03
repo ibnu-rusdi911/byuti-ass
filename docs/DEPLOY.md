@@ -1,0 +1,86 @@
+# Panduan Deploy Produksi (Fase B — Cloudflare Workers + Supabase)
+
+Panduan ini menyiapkan deploy **Hava** (`hava-backend` & `hava-frontend`) ke Cloudflare Workers beserta konfigurasi OAuth Supabase.
+
+---
+
+## Prasyarat
+
+1. Akun **Cloudflare** aktif (Workers Free/Paid plan).
+2. Proyek **Supabase** sudah menjalankan `supabase/schema.sql` dan mengaktifkan provider **Google OAuth**.
+3. `wrangler` CLI login di terminal (atau dijalankan melalui `docker exec`):
+   ```bash
+   docker exec -it asisten_backend npx wrangler login
+   ```
+   *(Atau jalankan `npx wrangler login` langsung di folder `backend/` / `frontend/` pada mesin lokal jika Node >= 20 tersedia, lalu cek status dengan `npx wrangler whoami`.)*
+
+---
+
+## Langkah 1 — Deploy Backend AI Worker (`hava-backend`)
+
+Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
+
+1. **Daftarkan Secrets Produksi**:
+   ```bash
+   docker exec -it asisten_backend npx wrangler secret put GEMINI_API_KEY
+   docker exec -it asisten_backend npx wrangler secret put SUPABASE_URL
+   docker exec -it asisten_backend npx wrangler secret put SUPABASE_ANON_KEY
+   ```
+2. **Deploy Worker**:
+   ```bash
+   docker exec asisten_backend npm run deploy
+   ```
+3. **Catat URL Worker Backend** yang muncul di output deploy, misalnya:
+   `https://hava-backend.<subdomain>.workers.dev`
+
+---
+
+## Langkah 2 — Deploy Frontend SvelteKit (`hava-frontend`)
+
+1. **Build Aplikasi Produksi**:
+   ```bash
+   docker exec asisten_frontend npm run build
+   ```
+2. **Daftarkan Secrets / Env Produksi Frontend**:
+   *(Isi dengan nilai yang sama dengan `.env` produksimu, serta arahkan `HONO_API_URL` ke URL `hava-backend` dari Langkah 1)*
+   ```bash
+   docker exec -it asisten_frontend npx wrangler secret put PUBLIC_SUPABASE_URL
+   docker exec -it asisten_frontend npx wrangler secret put PUBLIC_SUPABASE_ANON_KEY
+   docker exec -it asisten_frontend npx wrangler secret put SUPABASE_URL
+   docker exec -it asisten_frontend npx wrangler secret put SUPABASE_KEY
+   docker exec -it asisten_frontend npx wrangler secret put HONO_API_URL
+   ```
+3. **Deploy Frontend ke Cloudflare**:
+   ```bash
+   docker exec asisten_frontend npx wrangler deploy
+   ```
+4. **Catat URL Frontend** yang muncul, misalnya:
+   `https://hava-frontend.<subdomain>.workers.dev` *(atau custom domain milikmu)*.
+
+---
+
+## Langkah 3 — Kunci CORS & Konfigurasi Supabase OAuth
+
+1. **Kunci CORS di `hava-backend`** agar hanya menerima request dari domain frontend resmi:
+   ```bash
+   docker exec -it asisten_backend npx wrangler secret put ALLOWED_ORIGINS
+   ```
+   Masukkan URL frontend produksi (contoh: `https://hava-frontend.<subdomain>.workers.dev`). Jika ada lebih dari satu domain (mis. custom domain + `workers.dev`), pisahkan dengan koma.
+
+2. **Update Supabase Dashboard → Authentication → URL Configuration**:
+   - **Site URL**: `https://hava-frontend.<subdomain>.workers.dev`
+   - **Redirect URLs**: tambahkan
+     - `https://hava-frontend.<subdomain>.workers.dev/auth/callback`
+     - `http://localhost:5174/auth/callback` *(agar dev lokal tetap bisa login)*
+
+3. **Cek Google Cloud Console → OAuth 2.0 Client**:
+   - Pastikan **Authorized JavaScript origins** & **Authorized redirect URIs** tetap menyertakan callback Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`).
+
+---
+
+## Langkah 4 — Smoke Test Produksi
+
+1. Buka URL frontend produksi → pastikan halaman landing page, `/faq`, `/privacy`, `/terms`, `/sitemap.xml`, dan `/robots.txt` memuat dengan status `200`.
+2. Klik **Masuk Gratis dengan Google** → pastikan login sukses dan kembali ke dashboard tanpa error.
+3. Buka menu **Pengaturan & BYOK** → klik **Test Koneksi** → pastikan respons `OK`.
+4. Coba **Smart Paste WA**, **Voice**, **Radar**, dan **Generator Laporan Atasan** untuk memastikan koneksi `hava-frontend` → `hava-backend` → Supabase berjalan penuh.

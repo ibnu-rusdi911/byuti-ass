@@ -7,7 +7,7 @@ services:
       - ./frontend:/app/frontend
       - frontend_node_modules:/app/frontend/node_modules
     ports:
-      - "5174:5173"
+      - "127.0.0.1:5174:5173"
     env_file:
       - ./frontend/.env
     environment:
@@ -25,7 +25,7 @@ services:
       - ./backend:/app/backend
       - backend_node_modules:/app/backend/node_modules
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     command: sh -c "apt-get update && apt-get install -y ca-certificates && npm install && npx wrangler dev --ip 0.0.0.0"
 
 volumes:

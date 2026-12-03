@@ -275,3 +275,20 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Menambahkan tautan dukungan ke `https://sociabuzz.com/cangrowthdev/tribe` di `PublicFooter.svelte` beserta penyesuaian layout flex (`WorkspaceApp.svelte`) agar footer selalu menempel rapi di bawah.
   - Menambahkan mode `compact` pada `PublicFooter.svelte` (`compact={Boolean(data?.user)}` di `+layout.svelte`) sehingga setelah login hanya baris bawah (`© 2026 Hava Assistant...` + tombol dukungan SociaBuzz) yang ditampilkan, sedangkan sebelum login tetap menampilkan 3 kolom penuh.
 - **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), `npm run build` (**lulus `✔ done`**).
+
+### [Fase B Prep — Cloudflare Deploy Readiness & Hardening] — 2026-12-03
+- **Konfigurasi Wrangler & Panduan Deploy**:
+  - Memperbarui nama Worker di `backend/wrangler.jsonc` (`hava-backend`) dan `frontend/wrangler.jsonc` (`hava-frontend`) serta menambahkan contoh `ALLOWED_ORIGINS` di `backend/.dev.vars.example`.
+  - Menyusun panduan deploy langkah-demi-langkah di `docs/DEPLOY.md` (login Wrangler, secret binding `hava-backend` & `hava-frontend`, konfigurasi `ALLOWED_ORIGINS`, Redirect URL Google OAuth Supabase, dan smoke test produksi).
+- **Hardening Keamanan**:
+  - `docker-compose.yml`: Membatasi port lokal ke `127.0.0.1:5174:5173` dan `127.0.0.1:8787:8787`.
+  - `backend/src/index.ts` & `backend/src/types.ts`: Menambahkan dukungan `ALLOWED_ORIGINS` dinamis pada CORS serta batas ukuran payload `/api/transcribe` (`MAX_AUDIO_BASE64_LEN` 10 MB).
+  - `frontend/src/hooks.server.ts`: Menambahkan security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=(), microphone=(self)`).
+- **Hasil Verifikasi**:
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - `docker exec asisten_backend npm test`: **2 files, 10 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **2 files, 5 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - `wrangler deploy --dry-run`: `hava-backend` (**816.12 KiB / gzip 165.18 KiB**) & `hava-frontend` (**38 assets, 1517.25 KiB / gzip 307.70 KiB**) keduanya sukses (`exit code 0`).
+  - `curl -sI http://localhost:5174/`: mengonfirmasi seluruh security headers aktif (`200 OK`).

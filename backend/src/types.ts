@@ -11,6 +11,7 @@ export type Bindings = {
   GEMINI_API_KEY: string;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
+  ALLOWED_ORIGINS?: string;
 };
 
 export interface ProfileRow {

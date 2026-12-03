@@ -51,14 +51,23 @@ async function authenticateRequest(c: {
   return { supabase, user, byokKey };
 }
 
-app.use(
-  '/*',
-  cors({
-    origin: '*',
+app.use('/*', async (c, next) => {
+  const allowedRaw = c.env.ALLOWED_ORIGINS?.trim();
+  const allowedList = allowedRaw
+    ? allowedRaw.split(',').map((o) => o.trim()).filter(Boolean)
+    : [];
+
+  const handler = cors({
+    origin: (origin) => {
+      if (allowedList.length === 0) return origin || '*';
+      return allowedList.includes(origin) ? origin : '';
+    },
     allowHeaders: ['Content-Type', 'Authorization', 'x-byok-api-key'],
     allowMethods: ['GET', 'POST', 'OPTIONS']
-  })
-);
+  });
+
+  return handler(c, next);
+});
 
 app.post('/api/chat', async (c) => {
   try {
@@ -463,6 +472,11 @@ app.post('/api/transcribe', async (c) => {
     const body = await c.req.json<TranscribeRequestBody>();
     if (!body.audio_base64) {
       return c.json({ success: false, error: 'Data audio kosong.' }, 400);
+    }
+
+    const MAX_AUDIO_BASE64_LEN = 10 * 1024 * 1024;
+    if (body.audio_base64.length > MAX_AUDIO_BASE64_LEN) {
+      return c.json({ success: false, error: 'Ukuran rekaman audio terlalu besar (maks ~7 MB).' }, 413);
     }
 
     const geminiKey =

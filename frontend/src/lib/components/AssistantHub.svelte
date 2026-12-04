@@ -335,6 +335,7 @@
     display: flex;
     flex-direction: column;
     height: calc(100vh - 122px);
+    height: calc(100dvh - 122px);
     min-height: 520px;
     overflow: hidden;
   }
@@ -479,7 +480,10 @@
 
   .chat-feed {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     padding: 16px 18px;
     display: flex;
     flex-direction: column;
@@ -790,8 +794,10 @@
 
   @media (max-width: 960px) {
     .assistant-hub {
-      height: auto;
-      min-height: 62vh;
+      height: 70vh;
+      height: 70dvh;
+      min-height: 400px;
+      max-height: 680px;
     }
 
     .preview-meta-grid {
@@ -803,10 +809,10 @@
     .hub-head { padding: 12px 14px; }
     .chip-btn span { display: none; }
     .send-label { display: none; }
+    .chat-feed { padding: 12px 14px; }
+    .msg-bubble { max-width: 90%; }
     .composer-wrap {
-      position: sticky;
-      bottom: 0;
-      z-index: 30;
+      flex-shrink: 0;
       padding: 10px 12px;
     }
   }

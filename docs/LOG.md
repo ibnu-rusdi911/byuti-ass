@@ -306,3 +306,8 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   1. Menjalankan `npm ci` + `npm test` di `backend/`, lalu men-deploy `hava-backend`.
   2. Menjalankan `npm ci` + `npm run check` + `npm test` + `npm run build` di `frontend/`, lalu men-deploy `hava-frontend`.
 - Menambahkan panduan setup secret `CLOUDFLARE_API_TOKEN` di GitHub pada `docs/DEPLOY.md`.
+
+### [Fix Mobile Chat Height & Scroll UX] — 2026-12-04
+- Memperbaiki `.assistant-hub` di `frontend/src/lib/components/AssistantHub.svelte` pada layar ponsel/tablet (`@media (max-width: 960px)`): mengganti `height: auto` yang membuat kotak chat memanjang tanpa scroll menjadi `height: 70dvh` (`min-height: 400px; max-height: 680px;`) agar riwayat chat bisa digulir ke atas/bawah di dalam kotak chat sementara header dan input composer tetap terkunci di posisi nyaman.
+- Menambahkan `min-height: 0`, `overscroll-behavior: contain`, dan `scrollbar-gutter: stable` pada `.chat-feed` serta `calc(100dvh - 122px)` untuk desktop.
+- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), dan `npm run build` (`@sveltejs/adapter-cloudflare`, **lulus `✔ done`**).

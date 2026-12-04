@@ -254,6 +254,16 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - **Kanban (`BoardView.svelte`)**: Menghapus sub-teks ganda di header tiap kolom, menambahkan feedback visual `drag-over` saat menyeret kartu antar kolom, serta menerapkan `overscroll-behavior: contain` dan `scrollbar-gutter: stable` pada area gulir daftar tugas.
 - **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), dan `npm run build` (`@sveltejs/adapter-cloudflare`, **lulus `✔ done`**).
 
+### [Direct Google OAuth via SvelteKit + Supabase signInWithIdToken] — 2026-12-04
+- **Alur Autentikasi Domain Sendiri (`hava-ai.my.id`)**:
+  - Menambahkan `frontend/src/lib/utils/oauthCrypto.ts` (`randomBase64Url`, `sha256Base64Url`, `sha256Hex`, `sanitizeNextPath`) beserta unit test `oauthCrypto.test.ts` serta helper server `frontend/src/lib/server/googleOAuth.ts`.
+  - Menambahkan endpoint `GET /auth/google` (PKCE `S256` + `state` CSRF cookie `httpOnly` + `nonce` SHA-256 hex) dan `GET /auth/google/callback` (tukar kode ke Google OAuth token endpoint lalu login ke Supabase lewat `signInWithIdToken()`).
+  - Memperbarui `hooks.server.ts` (`PUBLIC_PATHS` menyertakan `/auth/google`), `routes/login/+page.server.ts`, `routes/login/+page.svelte` (otomatis memakai Direct Google OAuth jika `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` terkonfigurasi, dengan fallback aman ke OAuth Supabase standar bila belum diisi), `app.d.ts`, `frontend/.env.example`, dan `docs/DEPLOY.md`.
+- **Hasil Verifikasi**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+
 ### [Rebrand ke Hava & Polish Seluruh Halaman/Modal] — 2026-12-02
 - **Identitas & Logo Baru (`Hava`)**:
   - Memperbarui monogram logo & favicon di `BrandLogo.svelte`, `frontend/static/favicon.svg`, dan `frontend/src/lib/assets/favicon.svg` menjadi monogram geometris huruf **"H"** dengan garis lintang bergelombang udara + sparkle Amber di dalam squircle Indigo.
@@ -311,3 +321,13 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - Memperbaiki `.assistant-hub` di `frontend/src/lib/components/AssistantHub.svelte` pada layar ponsel/tablet (`@media (max-width: 960px)`): mengganti `height: auto` yang membuat kotak chat memanjang tanpa scroll menjadi `height: 70dvh` (`min-height: 400px; max-height: 680px;`) agar riwayat chat bisa digulir ke atas/bawah di dalam kotak chat sementara header dan input composer tetap terkunci di posisi nyaman.
 - Menambahkan `min-height: 0`, `overscroll-behavior: contain`, dan `scrollbar-gutter: stable` pada `.chat-feed` serta `calc(100dvh - 122px)` untuk desktop.
 - **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**5 passed**), dan `npm run build` (`@sveltejs/adapter-cloudflare`, **lulus `✔ done`**).
+
+### [Direct Google OAuth via SvelteKit + Supabase signInWithIdToken] — 2026-12-04
+- **Alur Autentikasi Domain Sendiri (`hava-ai.my.id`)**:
+  - Menambahkan `frontend/src/lib/utils/oauthCrypto.ts` (`randomBase64Url`, `sha256Base64Url`, `sha256Hex`, `sanitizeNextPath`) beserta unit test `oauthCrypto.test.ts` serta helper server `frontend/src/lib/server/googleOAuth.ts`.
+  - Menambahkan endpoint `GET /auth/google` (PKCE `S256` + `state` CSRF cookie `httpOnly` + `nonce` SHA-256 hex) dan `GET /auth/google/callback` (tukar kode ke Google OAuth token endpoint lalu login ke Supabase lewat `signInWithIdToken()`).
+  - Memperbarui `hooks.server.ts` (`PUBLIC_PATHS` menyertakan `/auth/google`), `routes/login/+page.server.ts`, `routes/login/+page.svelte` (otomatis memakai Direct Google OAuth jika `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` terkonfigurasi, dengan fallback aman ke OAuth Supabase standar bila belum diisi), `app.d.ts`, `frontend/.env.example`, dan `docs/DEPLOY.md`.
+- **Hasil Verifikasi**:
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.

@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
   '/sitemap.xml',
   '/robots.txt',
   '/images',
+  '/auth/google',
   '/auth/callback',
   '/auth/logout',
   '/api/ping'

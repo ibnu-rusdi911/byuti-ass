@@ -48,6 +48,9 @@ Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
    docker exec -it asisten_frontend npx wrangler secret put PUBLIC_SUPABASE_ANON_KEY
    docker exec -it asisten_frontend npx wrangler secret put SUPABASE_URL
    docker exec -it asisten_frontend npx wrangler secret put SUPABASE_KEY
+   # Wajib agar Direct Google OAuth memakai domain sendiri (bukan *.supabase.co)
+   docker exec -it asisten_frontend npx wrangler secret put GOOGLE_CLIENT_ID
+   docker exec -it asisten_frontend npx wrangler secret put GOOGLE_CLIENT_SECRET
    ```
 3. **Deploy Frontend ke Cloudflare**:
    ```bash
@@ -73,7 +76,11 @@ Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
      - `http://localhost:5174/auth/callback` *(agar dev lokal tetap bisa login)*
 
 3. **Cek Google Cloud Console → OAuth 2.0 Client**:
-   - Pastikan **Authorized JavaScript origins** & **Authorized redirect URIs** tetap menyertakan callback Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`).
+   - **Authorized JavaScript origins**: tambahkan `https://hava-ai.my.id` dan `http://localhost:5174`.
+   - **Authorized redirect URIs**: tambahkan
+     - `https://hava-ai.my.id/auth/google/callback`
+     - `http://localhost:5174/auth/google/callback`
+     - *(callback Supabase `https://<project-ref>.supabase.co/auth/v1/callback` boleh tetap dipertahankan sebagai cadangan).*
 
 ---
 

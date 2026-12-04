@@ -5,11 +5,23 @@
   let { data } = $props();
   let isSigningIn = $state(false);
   let clientError = $state<string | null>(null);
-  let errorMsg = $derived(clientError ?? (data.authError ? 'Gagal login dengan Google. Silakan coba lagi.' : null));
+  let errorMsg = $derived(
+    clientError ??
+      (data.authError === 'oauth_unconfigured'
+        ? 'Konfigurasi Direct Google OAuth belum lengkap di server.'
+        : data.authError
+          ? 'Gagal login dengan Google. Silakan coba lagi.'
+          : null)
+  );
 
   async function signInWithGoogle() {
     isSigningIn = true;
     clientError = null;
+    if (data.directGoogleEnabled) {
+      window.location.assign('/auth/google');
+      return;
+    }
+
     try {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.signInWithOAuth({

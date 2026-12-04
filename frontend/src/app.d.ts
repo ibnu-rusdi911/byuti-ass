@@ -12,6 +12,14 @@ declare global {
 			user: User | null;
 			profile?: UserProfile | null;
 		}
+		interface Platform {
+			env?: {
+				BACKEND?: {
+					fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+				};
+				HONO_API_URL?: string;
+			};
+		}
 	}
 }
 

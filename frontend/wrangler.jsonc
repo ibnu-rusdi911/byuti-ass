@@ -10,6 +10,12 @@
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
 	},
+	"services": [
+		{
+			"binding": "BACKEND",
+			"service": "hava-backend"
+		}
+	],
 	"observability": {
 		"enabled": true
 	}

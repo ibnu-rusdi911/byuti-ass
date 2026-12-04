@@ -1,6 +1,39 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 
+/** Memanggil Worker backend lewat Cloudflare Service Binding atau fallback HTTP URL lokal. */
+export async function callBackendWorker(
+  event: RequestEvent,
+  workerPath: string,
+  init: RequestInit
+): Promise<{ status: number; data: Record<string, unknown> }> {
+  const binding = event.platform?.env?.BACKEND;
+  let res: Response;
+
+  if (binding) {
+    res = await binding.fetch(`https://hava-backend${workerPath}`, init);
+  } else {
+    const rawBaseUrl = env.HONO_API_URL || event.platform?.env?.HONO_API_URL || 'http://localhost:8787';
+    const baseUrl = rawBaseUrl.replace(/\/+$/, '');
+    res = await fetch(`${baseUrl}${workerPath}`, init);
+  }
+
+  const rawText = await res.text();
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    return { status: res.status, data: parsed };
+  } catch {
+    return {
+      status: res.ok ? 502 : res.status,
+      data: {
+        success: false,
+        status: 'offline',
+        error: `Respons backend bukan JSON (${res.status}): ${rawText.slice(0, 160)}`
+      }
+    };
+  }
+}
+
 /** Meneruskan request POST terautentikasi dari BFF SvelteKit ke Worker Hono. */
 export async function forwardPostToWorker(event: RequestEvent, workerPath: string) {
   const { session, user } = await event.locals.safeGetSession();
@@ -8,7 +41,6 @@ export async function forwardPostToWorker(event: RequestEvent, workerPath: strin
     return json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const honoApiUrl = env.HONO_API_URL || 'http://localhost:8787';
   const byokApiKey = event.request.headers.get('x-byok-api-key');
 
   try {
@@ -22,14 +54,13 @@ export async function forwardPostToWorker(event: RequestEvent, workerPath: strin
       headers['x-byok-api-key'] = byokApiKey.trim();
     }
 
-    const res = await fetch(`${honoApiUrl}${workerPath}`, {
+    const { status, data } = await callBackendWorker(event, workerPath, {
       method: 'POST',
       headers,
       body: JSON.stringify(body)
     });
 
-    const data = await res.json();
-    return json(data, { status: res.status });
+    return json(data, { status });
   } catch (error) {
     console.error(`Worker Proxy Error (${workerPath}):`, error);
     return json({ success: false, error: 'Gagal menghubungi backend AI' }, { status: 500 });

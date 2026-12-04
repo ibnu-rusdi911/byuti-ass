@@ -378,6 +378,17 @@ app.post('/api/chat', async (c) => {
 // Endpoint Cek Koneksi + Test Ping ke Gemini AI
 app.get('/api/ping', async (c) => {
   try {
+    if (!c.env.GEMINI_API_KEY?.trim()) {
+      return c.json(
+        {
+          status: 'online_with_warning',
+          message: 'Hono menyala, tetapi GEMINI_API_KEY belum diset di backend.',
+          error: 'GEMINI_API_KEY belum dikonfigurasi'
+        },
+        500
+      );
+    }
+
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODELS.gemini}:generateContent`;
 
     const geminiResponse = await fetch(geminiUrl, {

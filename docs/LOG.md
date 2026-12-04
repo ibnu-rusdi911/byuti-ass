@@ -292,3 +292,11 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
   - `wrangler deploy --dry-run`: `hava-backend` (**816.12 KiB / gzip 165.18 KiB**) & `hava-frontend` (**38 assets, 1517.25 KiB / gzip 307.70 KiB**) keduanya sukses (`exit code 0`).
   - `curl -sI http://localhost:5174/`: mengonfirmasi seluruh security headers aktif (`200 OK`).
+
+### [Fix Worker-to-Worker Error 1042 dengan Cloudflare Service Binding] — 2026-12-04
+- **Penyebab**: Panggilan `fetch()` dari Worker `hava-frontend` ke URL `*.workers.dev` milik `hava-backend` di akun Cloudflare yang sama ditolak oleh edge Cloudflare (`error code: 1042`).
+- **Perbaikan**:
+  - Menambahkan `services: [{ "binding": "BACKEND", "service": "hava-backend" }]` di `frontend/wrangler.jsonc` serta tipe `App.Platform` di `frontend/src/app.d.ts`.
+  - Memperbarui `frontend/src/lib/server/workerProxy.ts` (`callBackendWorker()`) dan `frontend/src/routes/api/ping/+server.ts` agar memprioritaskan `event.platform?.env?.BACKEND.fetch(...)` dengan fallback aman ke `HONO_API_URL` (untuk dev lokal) serta parsing error non-JSON.
+  - Menambahkan guard eksplisit jika `GEMINI_API_KEY` kosong di `/api/ping` (`backend/src/index.ts`).
+- **Verifikasi**: `tsc` backend (`exit code 0`), `npm test` backend (**10 passed**), `npm run check` (**0 errors, 0 warnings**), `npm test` frontend (**5 passed**), `npm run build` (**lulus `✔ done`**), dan `wrangler deploy --dry-run` menunjukkan binding `env.BACKEND (hava-backend)` aktif.

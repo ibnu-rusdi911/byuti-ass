@@ -42,13 +42,12 @@ Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
    docker exec asisten_frontend npm run build
    ```
 2. **Daftarkan Secrets / Env Produksi Frontend**:
-   *(Isi dengan nilai yang sama dengan `.env` produksimu, serta arahkan `HONO_API_URL` ke URL `hava-backend` dari Langkah 1)*
+   *(Isi dengan nilai yang sama dengan `.env` produksimu. `hava-frontend` sudah memakai Cloudflare Service Binding `BACKEND` → `hava-backend`, jadi `HONO_API_URL` bersifat opsional/cadangan saja di produksi)*
    ```bash
    docker exec -it asisten_frontend npx wrangler secret put PUBLIC_SUPABASE_URL
    docker exec -it asisten_frontend npx wrangler secret put PUBLIC_SUPABASE_ANON_KEY
    docker exec -it asisten_frontend npx wrangler secret put SUPABASE_URL
    docker exec -it asisten_frontend npx wrangler secret put SUPABASE_KEY
-   docker exec -it asisten_frontend npx wrangler secret put HONO_API_URL
    ```
 3. **Deploy Frontend ke Cloudflare**:
    ```bash

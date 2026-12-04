@@ -1,23 +1,23 @@
-import { json } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { json, type RequestHandler } from '@sveltejs/kit';
+import { callBackendWorker } from '$lib/server/workerProxy';
 
-export async function GET() {
-  const honoApiUrl = env.HONO_API_URL || 'http://localhost:8787';
+export const GET: RequestHandler = async (event) => {
   try {
-    // Server SvelteKit yang nembak ke Hono di Docker / lokal
-    const res = await fetch(`${honoApiUrl}/api/ping`, {
+    const { status, data } = await callBackendWorker(event, '/api/ping', {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' }
     });
-    const data = await res.json();
 
-    return json(data, { status: res.status });
+    return json(data, { status });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';
-    return json({ 
-      status: 'offline', 
-      message: 'Gagal menjangkau Server AI', 
-      error: message 
-    }, { status: 500 });
+    return json(
+      {
+        status: 'offline',
+        message: 'Gagal menjangkau Server AI',
+        error: message
+      },
+      { status: 500 }
+    );
   }
-}
+};

@@ -1,5 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_MODELS, extractJsonObject, resolveAiConfig } from './ai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildGeminiModelCandidates,
+  callAiProvider,
+  DEFAULT_MODELS,
+  extractJsonObject,
+  isTransientGeminiError,
+  resolveAiConfig
+} from './ai';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('resolveAiConfig', () => {
   it('memakai hosted Gemini key jika provider gemini dan BYOK kosong', () => {
@@ -36,6 +47,81 @@ describe('resolveAiConfig', () => {
     expect(() => resolveAiConfig('claude', 'claude-3-5-haiku-latest', undefined, 'server-key')).toThrow(
       /API key BYOK untuk provider "claude"/
     );
+  });
+});
+
+describe('Gemini auto-fallback helpers', () => {
+  it('menyusun daftar model kandidat tanpa duplikasi dengan model utama di posisi pertama', () => {
+    expect(buildGeminiModelCandidates('gemini-3.5-flash-lite')).toEqual([
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash'
+    ]);
+    expect(buildGeminiModelCandidates('gemini-2.5-pro')).toEqual([
+      'gemini-2.5-pro',
+      'gemini-2.5-flash',
+      'gemini-3.5-flash-lite'
+    ]);
+  });
+
+  it('mengenali error sementara (503 / high demand) dan tidak menganggap invalid key sebagai transient', () => {
+    expect(isTransientGeminiError(503, 'This model is currently experiencing high demand.')).toBe(true);
+    expect(isTransientGeminiError(429, 'Rate limit exceeded')).toBe(true);
+    expect(isTransientGeminiError(400, 'API key not valid. Please pass a valid API key.')).toBe(false);
+  });
+
+  it('otomatis fallback ke gemini-2.5-flash saat model utama mengembalikan 503 high demand', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { message: 'This model is currently experiencing high demand.' } }), {
+          status: 503
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"action":"chat","reply_message":"Siap!"}' }] } }]
+          }),
+          { status: 200 }
+        )
+      );
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const out = await callAiProvider({
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+      apiKey: 'test-key',
+      systemInstruction: 'test',
+      userContent: 'halo'
+    });
+
+    expect(out).toBe('{"action":"chat","reply_message":"Siap!"}');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('gemini-3.5-flash-lite');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('gemini-2.5-flash');
+  });
+
+  it('tidak fallback jika Gemini mengembalikan error permanen 400 (misal API key invalid)', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: 'API_KEY_INVALID' } }), {
+        status: 400
+      })
+    );
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      callAiProvider({
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        apiKey: 'bad-key',
+        systemInstruction: 'test',
+        userContent: 'halo'
+      })
+    ).rejects.toThrow(/API_KEY_INVALID/);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

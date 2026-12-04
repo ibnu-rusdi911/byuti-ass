@@ -1,0 +1,46 @@
+{
+  "name": "Hava — Asisten Tugas Harian",
+  "short_name": "Hava",
+  "description": "Asisten pribadi AI untuk pekerja & freelancer: Smart Paste WA/Email, Radar Deadline WIB, dan Laporan Instan.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#4338CA",
+  "background_color": "#F7F6F2",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Buka Workspace Hava",
+      "short_name": "Hava",
+      "url": "/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "FAQ & Panduan",
+      "short_name": "FAQ",
+      "url": "/faq",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

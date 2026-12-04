@@ -6,6 +6,8 @@ export const DEFAULT_MODELS: Record<AiProvider, string> = {
   claude: 'claude-3-5-haiku-latest'
 };
 
+export const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'] as const;
+
 export interface ResolvedAiConfig {
   provider: AiProvider;
   model: string;
@@ -48,6 +50,106 @@ function resolveModelForProvider(provider: AiProvider, preferredModel: string | 
   return DEFAULT_MODELS[provider];
 }
 
+export function buildGeminiModelCandidates(primaryModel: string): string[] {
+  const candidates: string[] = [];
+  for (const candidate of [primaryModel, ...GEMINI_FALLBACK_MODELS]) {
+    const clean = candidate.trim();
+    if (clean && !candidates.includes(clean)) {
+      candidates.push(clean);
+    }
+  }
+  return candidates;
+}
+
+export function isTransientGeminiError(status: number, message?: string): boolean {
+  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  if (!message) return false;
+  return /high demand|unavailable|overloaded|temporar|try again later|rate limit|resource exhausted/i.test(
+    message
+  );
+}
+
+async function safeParseJson<T>(res: Response): Promise<T | null> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function callGeminiWithFallback(params: {
+  primaryModel: string;
+  apiKey: string;
+  payload: Record<string, unknown>;
+  errorPrefix: string;
+}): Promise<{ text: string; modelUsed: string }> {
+  const candidates = buildGeminiModelCandidates(params.primaryModel);
+  let lastErrorMessage = 'Unknown Gemini error';
+
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': params.apiKey
+        },
+        body: JSON.stringify(params.payload)
+      });
+
+      const data = await safeParseJson<{
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        error?: { message?: string };
+      }>(res);
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (res.ok && text) {
+        return { text, modelUsed: model };
+      }
+
+      lastErrorMessage = data?.error?.message || `HTTP ${res.status}`;
+      const hasNext = i < candidates.length - 1;
+      if (hasNext && isTransientGeminiError(res.status, lastErrorMessage)) {
+        continue;
+      }
+
+      throw new Error(`${params.errorPrefix}: ${lastErrorMessage}`);
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message.startsWith(`${params.errorPrefix}:`)) {
+        throw error;
+      }
+      lastErrorMessage = error instanceof Error ? error.message : 'Network error';
+      if (i < candidates.length - 1) {
+        continue;
+      }
+      throw new Error(`${params.errorPrefix}: ${lastErrorMessage}`);
+    }
+  }
+
+  throw new Error(`${params.errorPrefix}: ${lastErrorMessage}`);
+}
+
+export async function pingGeminiWithFallback(
+  apiKey: string,
+  primaryModel = DEFAULT_MODELS.gemini
+): Promise<{ reply: string; model: string }> {
+  const result = await callGeminiWithFallback({
+    primaryModel,
+    apiKey,
+    payload: {
+      contents: [{ parts: [{ text: 'Jawab dengan satu kata: OK' }] }]
+    },
+    errorPrefix: 'Gemini error'
+  });
+
+  return { reply: result.text.trim(), model: result.modelUsed };
+}
+
 export async function callAiProvider(params: {
   provider: AiProvider;
   model: string;
@@ -59,7 +161,6 @@ export async function callAiProvider(params: {
   const { provider, model, apiKey, systemInstruction, userContent, jsonMode = true } = params;
 
   if (provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const body: Record<string, unknown> = {
       system_instruction: { parts: [{ text: systemInstruction }] },
       contents: [{ parts: [{ text: userContent }] }]
@@ -68,24 +169,12 @@ export async function callAiProvider(params: {
       body.generationConfig = { response_mime_type: 'application/json' };
     }
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(body)
+    const { text } = await callGeminiWithFallback({
+      primaryModel: model,
+      apiKey,
+      payload: body,
+      errorPrefix: 'Gemini error'
     });
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      error?: { message?: string };
-    };
-
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!res.ok || !text) {
-      throw new Error(`Gemini error: ${data.error?.message || `HTTP ${res.status}`}`);
-    }
     return text;
   }
 
@@ -110,14 +199,14 @@ export async function callAiProvider(params: {
       body: JSON.stringify(payload)
     });
 
-    const data = (await res.json()) as {
+    const data = await safeParseJson<{
       choices?: Array<{ message?: { content?: string } }>;
       error?: { message?: string };
-    };
+    }>(res);
 
-    const text = data.choices?.[0]?.message?.content;
+    const text = data?.choices?.[0]?.message?.content;
     if (!res.ok || !text) {
-      throw new Error(`OpenAI error: ${data.error?.message || `HTTP ${res.status}`}`);
+      throw new Error(`OpenAI error: ${data?.error?.message || `HTTP ${res.status}`}`);
     }
     return text;
   }
@@ -138,14 +227,14 @@ export async function callAiProvider(params: {
     })
   });
 
-  const data = (await res.json()) as {
+  const data = await safeParseJson<{
     content?: Array<{ type?: string; text?: string }>;
     error?: { message?: string };
-  };
+  }>(res);
 
-  const text = data.content?.find((c) => c.type === 'text')?.text;
+  const text = data?.content?.find((c) => c.type === 'text')?.text;
   if (!res.ok || !text) {
-    throw new Error(`Claude error: ${data.error?.message || `HTTP ${res.status}`}`);
+    throw new Error(`Claude error: ${data?.error?.message || `HTTP ${res.status}`}`);
   }
   return text;
 }
@@ -156,16 +245,10 @@ export async function transcribeAudioWithGemini(params: {
   base64Audio: string;
   mimeType: string;
 }): Promise<string> {
-  const model = params.model || DEFAULT_MODELS.gemini;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': params.apiKey
-    },
-    body: JSON.stringify({
+  const { text } = await callGeminiWithFallback({
+    primaryModel: params.model || DEFAULT_MODELS.gemini,
+    apiKey: params.apiKey,
+    payload: {
       contents: [
         {
           parts: [
@@ -181,18 +264,10 @@ export async function transcribeAudioWithGemini(params: {
           ]
         }
       ]
-    })
+    },
+    errorPrefix: 'Transkripsi audio gagal'
   });
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    error?: { message?: string };
-  };
-
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!res.ok || !text) {
-    throw new Error(`Transkripsi audio gagal: ${data.error?.message || `HTTP ${res.status}`}`);
-  }
   return text.trim();
 }
 

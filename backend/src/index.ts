@@ -1,7 +1,14 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createClient } from '@supabase/supabase-js';
-import { callAiProvider, DEFAULT_MODELS, extractJsonObject, resolveAiConfig, transcribeAudioWithGemini } from './ai';
+import {
+  callAiProvider,
+  DEFAULT_MODELS,
+  extractJsonObject,
+  pingGeminiWithFallback,
+  resolveAiConfig,
+  transcribeAudioWithGemini
+} from './ai';
 import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt, normalizeDateToTz } from './prompts';
 import type {
   AiDecision,
@@ -378,7 +385,8 @@ app.post('/api/chat', async (c) => {
 // Endpoint Cek Koneksi + Test Ping ke Gemini AI
 app.get('/api/ping', async (c) => {
   try {
-    if (!c.env.GEMINI_API_KEY?.trim()) {
+    const geminiKey = c.env.GEMINI_API_KEY?.trim();
+    if (!geminiKey) {
       return c.json(
         {
           status: 'online_with_warning',
@@ -389,47 +397,20 @@ app.get('/api/ping', async (c) => {
       );
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODELS.gemini}:generateContent`;
-
-    const geminiResponse = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': c.env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Jawab dengan satu kata: OK' }] }]
-      })
-    });
-
-    const geminiData = (await geminiResponse.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      error?: { message?: string };
-    };
-    const aiReply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!aiReply) {
-      return c.json(
-        {
-          status: 'online_with_warning',
-          message: 'Hono menyala, tapi tes ke Gemini gagal!',
-          error: geminiData.error?.message || 'Unknown Gemini error'
-        },
-        500
-      );
-    }
+    const { reply, model } = await pingGeminiWithFallback(geminiKey);
 
     return c.json({
       status: 'online',
       message: 'Hono dan Gemini AI terhubung sempurna!',
-      ai_test_response: aiReply.trim(),
+      model,
+      ai_test_response: reply,
       timestamp: new Date().toISOString()
     });
   } catch (error: unknown) {
     return c.json(
       {
         status: 'offline',
-        message: 'Gagal melakukan tes ping ke Gemini AI',
+        message: 'Hono menyala, tapi tes ke Gemini gagal!',
         error: getErrorMessage(error)
       },
       500

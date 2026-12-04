@@ -321,3 +321,19 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
   - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+
+### [Gemini Auto-Fallback & PWA Installable Support] — 2026-12-04
+- **Auto-Fallback & Reliability AI (`backend/src/ai.ts`, `backend/src/index.ts`, `backend/src/ai.test.ts`)**:
+  - Menambahkan `GEMINI_FALLBACK_MODELS` (`gemini-2.5-flash`, `gemini-3.5-flash-lite`), `buildGeminiModelCandidates()`, `isTransientGeminiError()`, `callGeminiWithFallback()`, dan `pingGeminiWithFallback()`.
+  - Jika model utama Gemini mengembalikan error sementara (`503` / *high demand*, `429`, `500`, `502`, `504`), request chat, ekstraksi, transkripsi audio, dan `/api/ping` otomatis melakukan fallback ke model cadangan (tanpa fallback pada error permanen seperti `400 API_KEY_INVALID`), lengkap dengan parsing JSON aman dan 4 unit test tambahan (`14 tests passed`).
+- **PWA Installable (`frontend/`)**:
+  - Menghasilkan ikon PNG aplikasi dari `favicon.svg` ke `frontend/static/icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png` 180×180).
+  - Menambahkan `frontend/static/manifest.webmanifest` (`name`, `short_name: "Hava"`, `display: "standalone"`, `theme_color: "#4338CA"`, `background_color: "#F7F6F2"`, `shortcuts`).
+  - Menambahkan `frontend/src/service-worker.ts` (cache-first hanya untuk aset build/statis SvelteKit tanpa meng-cache `/api/*`, `/auth/*`, atau halaman SSR dinamis), memperbarui meta PWA & `apple-touch-icon` di `frontend/src/routes/+layout.svelte`, serta membuka rute statis PWA di `frontend/src/hooks.server.ts`.
+- **Hasil Verifikasi Akhir**:
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - `docker exec asisten_backend npm test`: **2 files, 14 tests passed**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**, menghasilkan `service-worker.js`.
+  - Smoke test HTTP (`http://localhost:5174`): `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png`, `/icons/apple-touch-icon.png` → **`200`**.

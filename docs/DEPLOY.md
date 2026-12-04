@@ -77,6 +77,20 @@ Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
 
 ---
 
+## Auto-Deploy via GitHub Actions (CI/CD)
+
+Workflow `.github/workflows/deploy.yml` otomatis menjalankan test/typecheck dan men-deploy `hava-backend` lalu `hava-frontend` setiap ada `git push` ke branch `main`.
+
+1. Buka repository GitHub → **Settings → Secrets and variables → Actions**.
+2. Klik **New repository secret**:
+   - **Name**: `CLOUDFLARE_API_TOKEN`
+   - **Secret**: paste API Token Cloudflare (*Edit Cloudflare Workers*) yang sudah dibuat.
+3. Simpan secret, lalu jalankan `git push` ke `main`. Pantau progres deploy di tab **Actions** GitHub.
+
+*(Catatan: Secret produksi yang sudah didaftarkan via `wrangler secret put` di Cloudflare tetap aman dan tidak terhapus saat deploy ulang oleh GitHub Actions.)*
+
+---
+
 ## Langkah 4 — Smoke Test Produksi
 
 1. Buka URL frontend produksi → pastikan halaman landing page, `/faq`, `/privacy`, `/terms`, `/sitemap.xml`, dan `/robots.txt` memuat dengan status `200`.

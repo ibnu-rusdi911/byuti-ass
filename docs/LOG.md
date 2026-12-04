@@ -300,3 +300,9 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Memperbarui `frontend/src/lib/server/workerProxy.ts` (`callBackendWorker()`) dan `frontend/src/routes/api/ping/+server.ts` agar memprioritaskan `event.platform?.env?.BACKEND.fetch(...)` dengan fallback aman ke `HONO_API_URL` (untuk dev lokal) serta parsing error non-JSON.
   - Menambahkan guard eksplisit jika `GEMINI_API_KEY` kosong di `/api/ping` (`backend/src/index.ts`).
 - **Verifikasi**: `tsc` backend (`exit code 0`), `npm test` backend (**10 passed**), `npm run check` (**0 errors, 0 warnings**), `npm test` frontend (**5 passed**), `npm run build` (**lulus `✔ done`**), dan `wrangler deploy --dry-run` menunjukkan binding `env.BACKEND (hava-backend)` aktif.
+
+### [CI/CD Auto-Deploy GitHub Actions] — 2026-12-04
+- Menambahkan `.github/workflows/deploy.yml` agar setiap `git push` ke branch `main` (maupun *manual run* via `workflow_dispatch`) otomatis:
+  1. Menjalankan `npm ci` + `npm test` di `backend/`, lalu men-deploy `hava-backend`.
+  2. Menjalankan `npm ci` + `npm run check` + `npm test` + `npm run build` di `frontend/`, lalu men-deploy `hava-frontend`.
+- Menambahkan panduan setup secret `CLOUDFLARE_API_TOKEN` di GitHub pada `docs/DEPLOY.md`.

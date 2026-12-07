@@ -7,6 +7,7 @@ const PUBLIC_PATHS = [
   '/',
   '/login',
   '/faq',
+  '/panduan-api-key',
   '/privacy',
   '/terms',
   '/sitemap.xml',

@@ -394,6 +394,15 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run build`: **✔ done**.
   - `docker exec asisten_backend npx wrangler deploy --dry-run`: **lulus (exit code `0`)**.
 
+### [Flyer Paket Home, Touch-up Landing & Login, dan Halaman Panduan API Key BYOK] — 2026-12-08
+- **Halaman Panduan API Key (`/panduan-api-key`)**:
+  - Membuat [frontend/src/routes/panduan-api-key/+page.svelte](file:///Users/pelni/Documents/ANAM/PROJECT/BOT/byuti-ass/frontend/src/routes/panduan-api-key/+page.svelte) & `+page.server.ts` berisi tab panduan langkah demi langkah cara membuat API key di **Google AI Studio (Gemini)**, **OpenAI Platform (GPT)**, dan **Anthropic Console (Claude)** lengkap dengan tautan resmi, model rekomendasi, catatan biaya, dan penjelasan penyimpanan lokal BYOK.
+  - Membuka rute `/panduan-api-key` di `hooks.server.ts` (`PUBLIC_PATHS`) dan `sitemap.xml`, serta menautkannya langsung di seksi BYOK pada `SettingsModal.svelte` dan `PublicHeader.svelte`.
+- **Flyer Paket & Touch-up Landing + Login**:
+  - Memperbarui `LandingPage.svelte` dengan bagian **Paket & Harga (`#harga`)** yang membandingkan **Free (Rp0)** vs **Pro Selamanya (Rp29.000)** lengkap dengan daftar benefit, metode bayar SociaBuzz/voucher, serta copy bahasa Indonesia natural tanpa em-dash / buzzword AI.
+  - Merapikan `login/+page.svelte` menjadi layout split 2 kolom (form Google login + ringkasan fitur & paket) yang responsif di mobile.
+- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**8 passed**), dan `npm run build` (**✔ done**).
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.

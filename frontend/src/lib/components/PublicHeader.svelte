@@ -12,10 +12,9 @@
 
     <nav class="pub-links" aria-label="Navigasi publik">
       <a href="/#fitur">Fitur</a>
-      <a href="/#cara-kerja">Cara Kerja</a>
+      <a href="/#harga">Paket</a>
       <a href="/faq">FAQ</a>
-      <a href="/privacy">Privasi</a>
-      <a href="/terms">Ketentuan</a>
+      <a href="/panduan-api-key">Panduan API Key</a>
     </nav>
 
     <div class="pub-actions">
@@ -72,6 +71,6 @@
   @media (max-width: 760px) {
     .pub-nav-inner { padding: 12px 16px; gap: 10px; }
     .pub-links { gap: 14px; }
-    .pub-links a:not([href='/faq']) { display: none; }
+    .pub-links a:not([href='/#harga']):not([href='/faq']) { display: none; }
   }
 </style>

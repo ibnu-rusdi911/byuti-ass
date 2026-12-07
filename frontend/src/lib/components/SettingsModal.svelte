@@ -401,22 +401,30 @@
           {/if}
           <p class="hint">
             Preferensi tersinkron ke akun Google Anda. API Key hanya tersimpan di browser ini dan tidak dicatat ke server.
+            <a href="/panduan-api-key" target="_blank" rel="noopener noreferrer" class="guide-inline-link">
+              Cara mendapatkan API key Gemini / OpenAI / Claude ↗
+            </a>
           </p>
           {:else}
           <div class="locked-panel">
             <p class="hint top-hint">
               Paket Free menggunakan model <strong>gemini-3.5-flash-lite</strong> bawaan server (21 chat/hari). Upgrade ke <strong>Pro Selamanya (Rp29.000)</strong> untuk membuka BYOK Unlimited (Gemini / OpenAI / Claude) &amp; model <code>gemini-3.6-flash</code>.
             </p>
-            <button
-              type="button"
-              class="pill-btn outline"
-              onclick={() => {
-                open = false;
-                onOpenUpgrade();
-              }}
-            >
-              Buka BYOK dengan Pro (Rp29.000)
-            </button>
+            <div class="locked-actions">
+              <button
+                type="button"
+                class="pill-btn outline"
+                onclick={() => {
+                  open = false;
+                  onOpenUpgrade();
+                }}
+              >
+                Buka BYOK dengan Pro (Rp29.000)
+              </button>
+              <a href="/panduan-api-key" target="_blank" rel="noopener noreferrer" class="guide-inline-link">
+                Panduan cara dapat API key ↗
+              </a>
+            </div>
           </div>
           {/if}
         </div>
@@ -700,6 +708,21 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+  .locked-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .guide-inline-link {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .guide-inline-link:hover {
+    text-decoration: underline;
   }
   .push-header {
     display: flex;

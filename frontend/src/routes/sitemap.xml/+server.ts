@@ -1,6 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 
-const PUBLIC_ROUTES = ['/', '/faq', '/privacy', '/terms', '/login'];
+const PUBLIC_ROUTES = ['/', '/faq', '/panduan-api-key', '/privacy', '/terms', '/login'];
 
 export const GET: RequestHandler = ({ url }) => {
   const origin = url.origin;

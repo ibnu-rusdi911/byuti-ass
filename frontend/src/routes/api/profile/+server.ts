@@ -29,7 +29,10 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
     'custom_personality_prompt',
     'ai_provider',
     'preferred_model',
-    'ui_theme'
+    'ui_theme',
+    'telegram_chat_id',
+    'telegram_enabled',
+    'web_push_enabled'
   ];
 
   const updatePayload: Record<string, unknown> = {};

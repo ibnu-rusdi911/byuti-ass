@@ -20,6 +20,7 @@ declare global {
 				HONO_API_URL?: string;
 				GOOGLE_CLIENT_ID?: string;
 				GOOGLE_CLIENT_SECRET?: string;
+				PUBLIC_VAPID_PUBLIC_KEY?: string;
 			};
 		}
 	}

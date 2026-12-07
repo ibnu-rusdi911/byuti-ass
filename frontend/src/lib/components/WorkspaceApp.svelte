@@ -55,7 +55,10 @@
       ai_provider: 'gemini',
       preferred_model: 'gemini-3.5-flash-lite',
       plan_tier: 'byok',
-      ui_theme: 'light'
+      ui_theme: 'light',
+      telegram_chat_id: null,
+      telegram_enabled: false,
+      web_push_enabled: false
     };
     return data.profile ? { ...base, ...data.profile } : base;
   });
@@ -269,7 +272,10 @@
         custom_personality_prompt: profile.custom_personality_prompt,
         ai_provider: profile.ai_provider,
         preferred_model: profile.preferred_model,
-        ui_theme: profile.ui_theme
+        ui_theme: profile.ui_theme,
+        telegram_chat_id: profile.telegram_chat_id?.trim() || null,
+        telegram_enabled: Boolean(profile.telegram_enabled),
+        web_push_enabled: Boolean(profile.web_push_enabled)
       })
     });
     const { data: updated, error } = await res.json();
@@ -278,6 +284,28 @@
     } else if (updated) {
       profile = { ...profile, ...updated };
       showToast('✨ Pengaturan tersimpan & tersinkron!', 'success');
+    }
+  }
+
+  async function testNotificationChannel(
+    channel: 'telegram' | 'web_push'
+  ): Promise<{ ok: boolean; message: string }> {
+    try {
+      const res = await fetch('/api/notifications/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel,
+          telegram_chat_id: profile.telegram_chat_id?.trim() || undefined
+        })
+      });
+      const result = await res.json();
+      if (result.success) {
+        return { ok: true, message: result.message || 'Notifikasi tes berhasil dikirim!' };
+      }
+      return { ok: false, message: result.error || 'Gagal mengirim notifikasi tes.' };
+    } catch {
+      return { ok: false, message: 'Gagal menghubungi server notifikasi.' };
     }
   }
 
@@ -678,17 +706,37 @@
     return null;
   }
 
+  function getLocalDateAndHHMM(date: Date, timeZone: string): { dateStr: string; hhmm: string } {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timeZone || 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const hour = map.hour === '24' ? '00' : map.hour;
+      return { dateStr: `${map.year}-${map.month}-${map.day}`, hhmm: `${hour}:${map.minute}` };
+    } catch {
+      return { dateStr: date.toISOString().slice(0, 10), hhmm: date.toTimeString().slice(0, 5) };
+    }
+  }
+
   function hasBriefingToday(type: BriefingType): boolean {
-    const todayStr = new Date().toLocaleDateString('id-ID');
+    const tz = profile.timezone || 'Asia/Jakarta';
+    const todayStr = getLocalDateAndHHMM(new Date(), tz).dateStr;
     return briefings.some(
-      (b) => b.type === type && new Date(b.created_at).toLocaleDateString('id-ID') === todayStr
+      (b) => b.type === type && getLocalDateAndHHMM(new Date(b.created_at), tz).dateStr === todayStr
     );
   }
 
   function checkBriefingTime() {
     if (serverStatus === 'offline') return;
-    const now = new Date();
-    const hhmm = now.toTimeString().slice(0, 5);
+    const tz = profile.timezone || 'Asia/Jakarta';
+    const { hhmm } = getLocalDateAndHHMM(new Date(), tz);
     const morning = profile.morning_briefing_time.slice(0, 5);
     const evening = profile.evening_briefing_time.slice(0, 5);
 
@@ -1094,6 +1142,7 @@
   onSaveProfile={saveProfile}
   onTestBriefing={triggerBriefing}
   onTestAiConnection={testAiConnection}
+  onTestNotification={testNotificationChannel}
 />
 
 <ConfirmToast {confirmState} {toasts} onDismissToast={dismissToast} />

@@ -31,6 +31,9 @@ export interface UserProfile {
   preferred_model: string;
   plan_tier: PlanTier;
   ui_theme: UiTheme;
+  telegram_chat_id?: string | null;
+  telegram_enabled?: boolean;
+  web_push_enabled?: boolean;
 }
 
 export interface Task {

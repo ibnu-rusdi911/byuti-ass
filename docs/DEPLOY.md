@@ -25,7 +25,15 @@ Masuk ke folder `backend/` (atau jalankan lewat container `asisten_backend`):
    docker exec -it asisten_backend npx wrangler secret put GEMINI_API_KEY
    docker exec -it asisten_backend npx wrangler secret put SUPABASE_URL
    docker exec -it asisten_backend npx wrangler secret put SUPABASE_ANON_KEY
+   # Wajib untuk Cloudflare Cron Trigger briefing pagi & evaluasi sore proaktif:
+   docker exec -it asisten_backend npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   docker exec -it asisten_backend npx wrangler secret put TELEGRAM_BOT_TOKEN
+   docker exec -it asisten_backend npx wrangler secret put VAPID_PUBLIC_KEY
+   docker exec -it asisten_backend npx wrangler secret put VAPID_PRIVATE_KEY
+   docker exec -it asisten_backend npx wrangler secret put VAPID_SUBJECT
+   docker exec -it asisten_backend npx wrangler secret put APP_PUBLIC_URL
    ```
+   *(Catatan: Untuk membuat pasangan kunci VAPID P-256 tanpa instalasi tambahan, jalankan `node backend/scripts/generate-vapid.mjs`. Isi `VAPID_SUBJECT` dengan mis. `mailto:admin@hava-ai.my.id` dan `APP_PUBLIC_URL` dengan `https://hava-ai.my.id`.)*
 2. **Deploy Worker**:
    ```bash
    docker exec asisten_backend npm run deploy
@@ -104,3 +112,20 @@ Workflow `.github/workflows/deploy.yml` otomatis menjalankan test/typecheck dan 
 2. Klik **Masuk Gratis dengan Google** → pastikan login sukses dan kembali ke dashboard tanpa error.
 3. Buka menu **Pengaturan & BYOK** → klik **Test Koneksi** → pastikan respons `OK`.
 4. Coba **Smart Paste WA**, **Voice**, **Radar**, dan **Generator Laporan Atasan** untuk memastikan koneksi `hava-frontend` → `hava-backend` → Supabase berjalan penuh.
+
+---
+
+## Langkah 5 — Aktivasi Notifikasi Proaktif (Cron, Telegram & Web Push)
+
+1. **Jalankan Migrasi Database Supabase**:
+   Buka **Supabase Dashboard → SQL Editor**, lalu jalankan isi file `supabase/migrations/20261207_proactive_notifications.sql` agar kolom notifikasi di `profiles` serta tabel `push_subscriptions` + RLS policy dibuat.
+2. **Daftarkan Webhook Bot Telegram** *(opsional, agar bot otomatis membalas Chat ID ketika user mengetik `/start`)*:
+   ```bash
+   curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
+     -d "url=https://hava-backend.<subdomain>.workers.dev/api/telegram/webhook"
+   ```
+3. **Verifikasi di UI Pengaturan**:
+   - Buka **Pengaturan → Notifikasi Proaktif (Telegram & Web Push)** di `https://hava-ai.my.id`.
+   - Masukkan **Telegram Chat ID** lalu klik **Test Telegram**.
+   - Klik **Aktifkan Push**, izinkan notifikasi di browser, lalu klik **Test Push**.
+   - Simpan pengaturan agar Cron Trigger `*/15 * * * *` pada `hava-backend` otomatis mengirim **Briefing Pagi** & **Evaluasi Sore** sesuai jam & zona waktu user.

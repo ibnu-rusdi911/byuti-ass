@@ -10,14 +10,18 @@ import {
   transcribeAudioWithGemini
 } from './ai';
 import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt, normalizeDateToTz } from './prompts';
+import { sendTelegramMessage, sendWebPushNotification } from './notifications';
+import { runScheduledBriefings } from './scheduler';
 import type {
   AiDecision,
   Bindings,
   ChatMessageRow,
   ChatRequestBody,
   ProfileRow,
+  PushSubscriptionRow,
   TaskRow,
   TestAiRequestBody,
+  TestNotificationRequestBody,
   TranscribeRequestBody
 } from './types';
 
@@ -493,4 +497,164 @@ app.post('/api/transcribe', async (c) => {
   }
 });
 
-export default app;
+// Konfigurasi publik notifikasi (VAPID public key & status konfigurasi Telegram)
+app.get('/api/notifications/config', (c) => {
+  return c.json({
+    vapidPublicKey: c.env.VAPID_PUBLIC_KEY?.trim() || '',
+    telegramConfigured: Boolean(c.env.TELEGRAM_BOT_TOKEN?.trim())
+  });
+});
+
+// Uji kirim notifikasi langsung ke Telegram atau perangkat Web Push user
+app.post('/api/notifications/test', async (c) => {
+  try {
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, error: auth.error }, auth.status);
+    }
+
+    const body = await c.req.json<TestNotificationRequestBody>();
+    const { supabase, user } = auth;
+
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('display_name, assistant_name, telegram_chat_id')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const assistantName = (profileData as { assistant_name?: string } | null)?.assistant_name || 'Hava';
+    const displayName = (profileData as { display_name?: string } | null)?.display_name || 'Bos';
+    const appUrl = c.env.APP_PUBLIC_URL?.trim() || 'https://hava-ai.my.id';
+
+    if (body.channel === 'telegram') {
+      const botToken = c.env.TELEGRAM_BOT_TOKEN?.trim();
+      if (!botToken) {
+        return c.json({ success: false, error: 'TELEGRAM_BOT_TOKEN belum diset di backend.' }, 400);
+      }
+      const chatId = (
+        body.telegram_chat_id?.trim() ||
+        (profileData as { telegram_chat_id?: string | null } | null)?.telegram_chat_id ||
+        ''
+      ).trim();
+      if (!chatId) {
+        return c.json({ success: false, error: 'Telegram Chat ID belum diisi.' }, 400);
+      }
+
+      const tgRes = await sendTelegramMessage({
+        botToken,
+        chatId,
+        title: `Tes Notifikasi — ${assistantName}`,
+        body: `Halo ${displayName}! Koneksi notifikasi Telegram Hava berhasil terhubung. Briefing pagi & evaluasi sore akan dikirim ke chat ini.`,
+        appUrl
+      });
+
+      if (!tgRes.ok) {
+        return c.json({ success: false, error: tgRes.error || 'Gagal kirim ke Telegram.' }, 400);
+      }
+      return c.json({ success: true, message: 'Pesan tes berhasil dikirim ke Telegram!' });
+    }
+
+    if (body.channel === 'web_push') {
+      const vapidPublicKey = c.env.VAPID_PUBLIC_KEY?.trim();
+      const vapidPrivateKey = c.env.VAPID_PRIVATE_KEY?.trim();
+      if (!vapidPublicKey || !vapidPrivateKey) {
+        return c.json({ success: false, error: 'VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY belum diset di backend.' }, 400);
+      }
+
+      const { data: subs } = await supabase.from('push_subscriptions').select('*');
+      const list = (subs ?? []) as PushSubscriptionRow[];
+      if (list.length === 0) {
+        return c.json(
+          { success: false, error: 'Belum ada perangkat Web Push terdaftar. Klik Aktifkan Push terlebih dahulu.' },
+          400
+        );
+      }
+
+      let sentCount = 0;
+      let lastErr = '';
+      const vapidSubject = c.env.VAPID_SUBJECT?.trim() || 'mailto:admin@hava-ai.my.id';
+
+      for (const sub of list) {
+        const res = await sendWebPushNotification({
+          subscription: sub,
+          payload: {
+            title: `Tes Notifikasi — ${assistantName}`,
+            body: `Halo ${displayName}! Web Push Notification di perangkat ini sudah aktif.`,
+            url: '/',
+            tag: 'hava-test-push'
+          },
+          vapidPublicKey,
+          vapidPrivateKey,
+          vapidSubject
+        });
+        if (res.ok) {
+          sentCount += 1;
+        } else {
+          lastErr = res.error || 'Gagal mengirim Web Push';
+          if (res.expired) {
+            await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+          }
+        }
+      }
+
+      if (sentCount === 0) {
+        return c.json({ success: false, error: lastErr || 'Semua subscription perangkat gagal menerima push.' }, 400);
+      }
+      return c.json({
+        success: true,
+        message: `Web Push berhasil dikirim ke ${sentCount} perangkat!`
+      });
+    }
+
+    return c.json({ success: false, error: 'Channel notifikasi tidak dikenal.' }, 400);
+  } catch (error: unknown) {
+    return c.json({ success: false, error: getErrorMessage(error) }, 500);
+  }
+});
+
+// Webhook opsional Telegram: membalas Chat ID otomatis saat user mengirim /start ke bot
+app.post('/api/telegram/webhook', async (c) => {
+  try {
+    const botToken = c.env.TELEGRAM_BOT_TOKEN?.trim();
+    if (!botToken) {
+      return c.json({ ok: true });
+    }
+
+    const update = (await c.req.json().catch(() => null)) as {
+      message?: { chat?: { id?: number | string }; text?: string };
+    } | null;
+
+    const chatId = update?.message?.chat?.id;
+    const text = update?.message?.text?.trim() || '';
+
+    if (chatId && text.startsWith('/start')) {
+      await sendTelegramMessage({
+        botToken,
+        chatId: String(chatId),
+        title: 'Bot Hava Siap Menghubungkan',
+        body: `Telegram Chat ID kamu adalah: ${chatId}\n\nSalin angka tersebut lalu tempel ke menu Pengaturan → Notifikasi Proaktif di aplikasi Hava.`,
+        appUrl: c.env.APP_PUBLIC_URL?.trim() || 'https://hava-ai.my.id'
+      });
+    }
+
+    return c.json({ ok: true });
+  } catch {
+    return c.json({ ok: true });
+  }
+});
+
+interface CronController {
+  scheduledTime?: number;
+  cron?: string;
+}
+
+interface CronContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller: CronController, env: Bindings, ctx: CronContext) {
+    ctx.waitUntil(runScheduledBriefings(env));
+  }
+};

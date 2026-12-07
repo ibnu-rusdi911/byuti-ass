@@ -337,3 +337,48 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
   - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**, menghasilkan `service-worker.js`.
   - Smoke test HTTP (`http://localhost:5174`): `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png`, `/icons/apple-touch-icon.png` → **`200`**.
+
+### [Notifikasi Proaktif via Cloudflare Cron + Telegram Bot + Web Push] — 2026-12-07
+- **Skema Database & Migrasi (`supabase/migrations/20261207_proactive_notifications.sql`, `supabase/schema.sql`)**:
+  - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, dan `last_evening_briefing_date` pada `public.profiles`.
+  - Membuat tabel `public.push_subscriptions` (`unique (user_id, endpoint)`) dengan index, `GRANT`, dan 4 RLS policy scoped ke `auth.uid()`.
+- **Backend Cloudflare Cron & Pengirim Notifikasi (`backend/`)**:
+  - Menambahkan `triggers.crons: ["*/15 * * * *"]` di `backend/wrangler.jsonc` serta ekspor `{ fetch, scheduled }` di `backend/src/index.ts`.
+  - Menambahkan `backend/src/notifications.ts` (implementasi murni Web Crypto API tanpa dependensi eksternal untuk RFC 8292 VAPID ES256 JWT & RFC 8291 `aes128gcm` Web Push, pengirim HTML Telegram Bot API, dan deteksi subscription kedaluwarsa `404`/`410`).
+  - Menambahkan `backend/src/scheduler.ts` (`runScheduledBriefings` dengan jendela 60 menit sesuai jam & zona waktu user serta deduplikasi harian via `last_*_briefing_date`, menyimpan hasil briefing ke `public.briefings`, mengirim ke Telegram & seluruh perangkat Web Push user, dan membersihkan endpoint `404`/`410`).
+  - Menambahkan endpoint `GET /api/notifications/config`, `POST /api/notifications/test`, `POST /api/telegram/webhook` (balas Chat ID otomatis saat `/start`), generator kunci VAPID zero-dependency `backend/scripts/generate-vapid.mjs`, serta unit test `notifications.test.ts` & `scheduler.test.ts`.
+- **Frontend PWA Web Push & Pengaturan UI (`frontend/`)**:
+  - Menambahkan handler `push` & `notificationclick` pada `frontend/src/service-worker.ts`.
+  - Menambahkan BFF API `/api/notifications/config`, `/api/notifications/push` (`GET`/`POST`/`DELETE`), `/api/notifications/test`, serta memperbarui `/api/profile` & `app.d.ts`.
+  - Memperbarui `SettingsModal.svelte` & `WorkspaceApp.svelte` dengan seksi **Notifikasi Proaktif (Telegram & Web Push)** berisi toggle Telegram, input Chat ID, tombol **Test Telegram**, tombol **Aktifkan Push** / **Nonaktifkan** per perangkat, dan **Test Push**.
+  - Memperbarui panduan produksi & aktivasi Cron/Telegram/VAPID di `docs/DEPLOY.md` dan `backend/.dev.vars.example`.
+- **Hasil Verifikasi**:
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - `docker exec asisten_backend npm test`: **4 files, 22 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - `docker exec asisten_backend npx wrangler deploy --dry-run`: **lulus (exit code `0`)**.
+  - `docker exec asisten_backend node scripts/generate-vapid.mjs`: **lulus (exit code `0`)**.
+
+### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
+- **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
+  - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.
+  - Menambahkan tabel `push_subscriptions` (`endpoint`, `p256dh`, `auth`, `user_agent`) lengkap dengan constraint `UNIQUE(user_id, endpoint)` dan policy RLS pemilik data.
+- **Backend Scheduler, Pengirim Telegram & Web Push (`backend/`)**:
+  - `backend/wrangler.jsonc`: Mengaktifkan `triggers.crons: ["*/15 * * * *"]` untuk pengecekan jadwal briefing proaktif setiap 15 menit.
+  - `backend/src/notifications.ts`: Implementasi pengiriman Telegram Bot HTML (`sendTelegramMessage`) dan Web Push terenkripsi RFC 8291 (`aes128gcm` + ECDH P-256 + VAPID ES256 via Web Crypto API tanpa dependency eksternal), lengkap dengan pembersihan otomatis subscription `404`/`410` yang kedaluwarsa.
+  - `backend/src/scheduler.ts`: Pemrosesan `scheduled()` Cron Worker per zona waktu user (`Asia/Jakarta` default), dedup tanggal briefing (`last_*_date`), pembuatan ringkasan AI/fallback, penyimpanan ke tabel `briefings`, serta pengiriman paralel ke Telegram & Web Push.
+  - `backend/src/index.ts`: Menambahkan handler `scheduled()`, endpoint `GET /api/notifications/config`, `POST /api/notifications/test`, dan `POST /api/telegram/webhook` (membalas `/start` dengan Chat ID Telegram user), serta script `backend/scripts/generate-vapid.mjs` untuk generate pasangan kunci VAPID P-256.
+- **Frontend BFF, Service Worker & UI (`frontend/`)**:
+  - Menambahkan endpoint SvelteKit `/api/notifications/config`, `/api/notifications/push` (`GET`/`POST`/`DELETE`), `/api/notifications/test`, memperluas `allowedFields` pada `/api/profile`, serta memperbarui `frontend/src/lib/types.ts` dan `frontend/src/app.d.ts`.
+  - `frontend/src/service-worker.ts`: Menambahkan event listener `push` dan `notificationclick` untuk menampilkan notifikasi sistem dan memfokuskan/membuka jendela Hava saat diklik.
+  - `frontend/src/lib/components/SettingsModal.svelte` & `WorkspaceApp.svelte`: Menambahkan panel **Notifikasi Proaktif (Telegram & Web Push)** beserta toggle Telegram, input Chat ID, tombol **Test Telegram**, registrasi **Aktifkan Push** / **Nonaktifkan** / **Test Push**, serta penyesuaian pengecekan waktu briefing sesuai `profile.timezone`.
+  - `docs/DEPLOY.md`: Menambahkan panduan secrets backend (`SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `VAPID_*`, `APP_PUBLIC_URL`), migrasi SQL Supabase, dan perintah `setWebhook` Telegram.
+- **Hasil Verifikasi**:
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (exit code `0`)**.
+  - `docker exec asisten_backend npm test`: **4 files, 22 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run build` (`@sveltejs/adapter-cloudflare`): **lulus (`✔ done`)**.
+  - `wrangler deploy --dry-run`: `hava-backend` (**837.51 KiB / gzip 170.58 KiB**) & `hava-frontend` (**44 assets, 1534.86 KiB / gzip 311.22 KiB**) sukses (`exit code 0`).

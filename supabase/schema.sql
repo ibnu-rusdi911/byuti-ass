@@ -38,6 +38,11 @@ create table if not exists public.profiles (
   preferred_model text not null default 'gemini-3.5-flash-lite',
   plan_tier text not null default 'byok' check (plan_tier in ('byok', 'free', 'pro')),
   ui_theme text not null default 'light' check (ui_theme in ('light', 'dark', 'system')),
+  telegram_chat_id text,
+  telegram_enabled boolean not null default false,
+  web_push_enabled boolean not null default false,
+  last_morning_briefing_date text,
+  last_evening_briefing_date text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -248,6 +253,24 @@ create index if not exists idx_briefings_user_unread_created
   on public.briefings (user_id, is_read, created_at desc);
 
 -- ----------------------------------------------------------------------------
+-- 6b. Push Subscriptions (Web Push per perangkat user)
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  unique (user_id, endpoint)
+);
+
+create index if not exists idx_push_subscriptions_user
+  on public.push_subscriptions (user_id);
+
+-- ----------------------------------------------------------------------------
 -- 7. Row Level Security (RLS)
 -- Setiap user hanya dapat mengakses datanya sendiri
 -- ----------------------------------------------------------------------------
@@ -257,6 +280,7 @@ alter table public.tasks enable row level security;
 alter table public.task_logs enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.briefings enable row level security;
+alter table public.push_subscriptions enable row level security;
 
 -- Hak akses eksplisit untuk role authenticated (RLS tetap membatasi per user)
 grant usage on schema public to anon, authenticated;
@@ -265,6 +289,7 @@ grant select, insert, update, delete on public.tasks to authenticated;
 grant select, insert, delete on public.task_logs to authenticated;
 grant select, insert, delete on public.chat_messages to authenticated;
 grant select, insert, update, delete on public.briefings to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 -- Profiles policies
 drop policy if exists "profiles_select_own" on public.profiles;
@@ -357,4 +382,26 @@ create policy "briefings_update_own"
 drop policy if exists "briefings_delete_own" on public.briefings;
 create policy "briefings_delete_own"
   on public.briefings for delete
+  using (auth.uid() = user_id);
+
+-- Push subscriptions policies
+drop policy if exists "push_subscriptions_select_own" on public.push_subscriptions;
+create policy "push_subscriptions_select_own"
+  on public.push_subscriptions for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "push_subscriptions_insert_own" on public.push_subscriptions;
+create policy "push_subscriptions_insert_own"
+  on public.push_subscriptions for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "push_subscriptions_update_own" on public.push_subscriptions;
+create policy "push_subscriptions_update_own"
+  on public.push_subscriptions for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "push_subscriptions_delete_own" on public.push_subscriptions;
+create policy "push_subscriptions_delete_own"
+  on public.push_subscriptions for delete
   using (auth.uid() = user_id);

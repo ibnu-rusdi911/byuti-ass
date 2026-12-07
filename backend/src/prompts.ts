@@ -7,7 +7,7 @@ function getTimeZoneOffset(timeZone: string): string {
   return '+07:00';
 }
 
-function getDatePartsInTz(date: Date, timeZone: string): {
+export function getDatePartsInTz(date: Date, timeZone: string): {
   year: string;
   month: string;
   day: string;

@@ -44,3 +44,55 @@ sw.addEventListener('fetch', (event) => {
     })
   );
 });
+
+interface PushPayloadData {
+  title?: string;
+  body?: string;
+  url?: string;
+  tag?: string;
+}
+
+sw.addEventListener('push', (event) => {
+  let payload: PushPayloadData = {
+    title: 'Hava Assistant',
+    body: 'Ada briefing atau pembaruan tugas baru untukmu.',
+    url: '/',
+    tag: 'hava-notification'
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json() as PushPayloadData;
+      payload = { ...payload, ...parsed };
+    } catch {
+      const text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    sw.registration.showNotification(payload.title || 'Hava Assistant', {
+      body: payload.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: payload.tag || 'hava-notification',
+      data: { url: payload.url || '/' }
+    })
+  );
+});
+
+sw.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data as { url?: string } | undefined)?.url || '/';
+
+  event.waitUntil(
+    sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client && client.url.startsWith(sw.location.origin)) {
+          return client.focus();
+        }
+      }
+      return sw.clients.openWindow(targetUrl);
+    })
+  );
+});

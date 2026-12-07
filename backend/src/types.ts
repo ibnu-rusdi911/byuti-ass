@@ -11,7 +11,13 @@ export type Bindings = {
   GEMINI_API_KEY: string;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   ALLOWED_ORIGINS?: string;
+  TELEGRAM_BOT_TOKEN?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
+  APP_PUBLIC_URL?: string;
 };
 
 export interface ProfileRow {
@@ -26,6 +32,25 @@ export interface ProfileRow {
   ai_provider: AiProvider;
   preferred_model: string;
   plan_tier: string;
+  telegram_chat_id?: string | null;
+  telegram_enabled?: boolean;
+  web_push_enabled?: boolean;
+  last_morning_briefing_date?: string | null;
+  last_evening_briefing_date?: string | null;
+}
+
+export interface PushSubscriptionRow {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent?: string | null;
+}
+
+export interface TestNotificationRequestBody {
+  channel: 'telegram' | 'web_push';
+  telegram_chat_id?: string;
 }
 
 export interface TaskRow {

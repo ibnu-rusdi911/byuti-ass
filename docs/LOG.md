@@ -361,6 +361,11 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - `docker exec asisten_backend npx wrangler deploy --dry-run`: **lulus (exit code `0`)**.
   - `docker exec asisten_backend node scripts/generate-vapid.mjs`: **lulus (exit code `0`)**.
 
+### [Fix Deprekasi Model `gemini-2.5-flash`] — 2026-12-07
+- Mengganti daftar fallback `GEMINI_FALLBACK_MODELS` di `backend/src/ai.ts` dari `['gemini-2.5-flash', 'gemini-3.5-flash-lite']` menjadi `['gemini-3.5-flash-lite', 'gemini-3.6-flash']`.
+- Menambahkan `normalizeGeminiModel()` agar model lama (`gemini-1.*` / `gemini-2.*`) yang masih tersimpan di `profiles.preferred_model` otomatis diarahkan ke `gemini-3.5-flash-lite`, serta menandai error `404` / *"no longer available"* sebagai fallbackable di `isTransientGeminiError()`.
+- Memperbarui preset model Gemini di `frontend/src/lib/components/SettingsModal.svelte` dan unit test di `backend/src/ai.test.ts` (**23 tests passed**).
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.

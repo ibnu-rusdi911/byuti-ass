@@ -24,13 +24,18 @@ describe('resolveAiConfig', () => {
   });
 
   it('memprioritaskan BYOK key jika user mengisi key sendiri', () => {
-    const res = resolveAiConfig('gemini', 'gemini-2.5-pro', '  user-key-123  ', 'server-key');
+    const res = resolveAiConfig('gemini', 'gemini-3.6-flash', '  user-key-123  ', 'server-key');
     expect(res).toEqual({
       provider: 'gemini',
-      model: 'gemini-2.5-pro',
+      model: 'gemini-3.6-flash',
       apiKey: 'user-key-123',
       usingByok: true
     });
+  });
+
+  it('otomatis memigrasi model Gemini lama (2.5/2.0) ke default gemini-3.5-flash-lite', () => {
+    const res = resolveAiConfig('gemini', 'gemini-2.5-flash', '', 'server-gemini-key');
+    expect(res.model).toBe('gemini-3.5-flash-lite');
   });
 
   it('memakai model default provider jika preferred_model tidak cocok dengan provider', () => {
@@ -54,22 +59,26 @@ describe('Gemini auto-fallback helpers', () => {
   it('menyusun daftar model kandidat tanpa duplikasi dengan model utama di posisi pertama', () => {
     expect(buildGeminiModelCandidates('gemini-3.5-flash-lite')).toEqual([
       'gemini-3.5-flash-lite',
-      'gemini-2.5-flash'
+      'gemini-3.6-flash'
     ]);
-    expect(buildGeminiModelCandidates('gemini-2.5-pro')).toEqual([
-      'gemini-2.5-pro',
-      'gemini-2.5-flash',
+    expect(buildGeminiModelCandidates('gemini-3.6-flash')).toEqual([
+      'gemini-3.6-flash',
       'gemini-3.5-flash-lite'
+    ]);
+    expect(buildGeminiModelCandidates('gemini-2.5-flash')).toEqual([
+      'gemini-3.5-flash-lite',
+      'gemini-3.6-flash'
     ]);
   });
 
-  it('mengenali error sementara (503 / high demand) dan tidak menganggap invalid key sebagai transient', () => {
+  it('mengenali error sementara / model tidak tersedia dan tidak menganggap invalid key sebagai transient', () => {
     expect(isTransientGeminiError(503, 'This model is currently experiencing high demand.')).toBe(true);
     expect(isTransientGeminiError(429, 'Rate limit exceeded')).toBe(true);
+    expect(isTransientGeminiError(404, 'This model models/gemini-2.5-flash is no longer available.')).toBe(true);
     expect(isTransientGeminiError(400, 'API key not valid. Please pass a valid API key.')).toBe(false);
   });
 
-  it('otomatis fallback ke gemini-2.5-flash saat model utama mengembalikan 503 high demand', async () => {
+  it('otomatis fallback ke gemini-3.6-flash saat model utama mengembalikan 503 high demand', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -99,7 +108,7 @@ describe('Gemini auto-fallback helpers', () => {
     expect(out).toBe('{"action":"chat","reply_message":"Siap!"}');
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0][0])).toContain('gemini-3.5-flash-lite');
-    expect(String(fetchMock.mock.calls[1][0])).toContain('gemini-2.5-flash');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('gemini-3.6-flash');
   });
 
   it('tidak fallback jika Gemini mengembalikan error permanen 400 (misal API key invalid)', async () => {

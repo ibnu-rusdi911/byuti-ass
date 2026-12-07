@@ -206,7 +206,7 @@
   }
 
   const MODEL_PRESETS: Record<AiProvider, string[]> = {
-    gemini: ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+    gemini: ['gemini-3.5-flash-lite', 'gemini-3.6-flash'],
     openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
     claude: ['claude-3-5-haiku-latest', 'claude-3-7-sonnet-latest']
   };

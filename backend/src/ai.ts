@@ -6,7 +6,17 @@ export const DEFAULT_MODELS: Record<AiProvider, string> = {
   claude: 'claude-3-5-haiku-latest'
 };
 
-export const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'] as const;
+export const GEMINI_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'] as const;
+
+const DEPRECATED_GEMINI_MODEL_RE = /^gemini-(?:1|2)\./i;
+
+export function normalizeGeminiModel(model: string): string {
+  const clean = model.trim();
+  if (!clean || DEPRECATED_GEMINI_MODEL_RE.test(clean)) {
+    return DEFAULT_MODELS.gemini;
+  }
+  return clean;
+}
 
 export interface ResolvedAiConfig {
   provider: AiProvider;
@@ -44,7 +54,7 @@ function resolveModelForProvider(provider: AiProvider, preferredModel: string | 
   const model = preferredModel?.trim();
   if (!model) return DEFAULT_MODELS[provider];
 
-  if (provider === 'gemini' && model.startsWith('gemini-')) return model;
+  if (provider === 'gemini' && model.startsWith('gemini-')) return normalizeGeminiModel(model);
   if (provider === 'openai' && (model.startsWith('gpt-') || model.startsWith('o'))) return model;
   if (provider === 'claude' && model.startsWith('claude-')) return model;
   return DEFAULT_MODELS[provider];
@@ -52,7 +62,7 @@ function resolveModelForProvider(provider: AiProvider, preferredModel: string | 
 
 export function buildGeminiModelCandidates(primaryModel: string): string[] {
   const candidates: string[] = [];
-  for (const candidate of [primaryModel, ...GEMINI_FALLBACK_MODELS]) {
+  for (const candidate of [normalizeGeminiModel(primaryModel), ...GEMINI_FALLBACK_MODELS]) {
     const clean = candidate.trim();
     if (clean && !candidates.includes(clean)) {
       candidates.push(clean);
@@ -62,11 +72,18 @@ export function buildGeminiModelCandidates(primaryModel: string): string[] {
 }
 
 export function isTransientGeminiError(status: number, message?: string): boolean {
-  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+  if (
+    status === 404 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  ) {
     return true;
   }
   if (!message) return false;
-  return /high demand|unavailable|overloaded|temporar|try again later|rate limit|resource exhausted/i.test(
+  return /high demand|unavailable|overloaded|temporar|try again later|rate limit|resource exhausted|no longer available|not found|deprecated/i.test(
     message
   );
 }

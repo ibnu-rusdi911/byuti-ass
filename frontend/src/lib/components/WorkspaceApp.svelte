@@ -13,6 +13,7 @@
   import StorageDrawer from '$lib/components/StorageDrawer.svelte';
   import NotificationsDrawer from '$lib/components/NotificationsDrawer.svelte';
   import SettingsModal from '$lib/components/SettingsModal.svelte';
+  import UpgradeModal from '$lib/components/UpgradeModal.svelte';
   import ConfirmToast from '$lib/components/ConfirmToast.svelte';
   import type {
     BriefingItem,
@@ -26,6 +27,7 @@
     TaskFormState,
     TaskLog,
     ToastMsg,
+    UsageSummary,
     UserProfile
   } from '$lib/types';
 
@@ -54,7 +56,7 @@
       custom_personality_prompt: '',
       ai_provider: 'gemini',
       preferred_model: 'gemini-3.5-flash-lite',
-      plan_tier: 'byok',
+      plan_tier: 'free',
       ui_theme: 'light',
       telegram_chat_id: null,
       telegram_enabled: false,
@@ -65,6 +67,8 @@
 
   let profile = $state<UserProfile>(initialProfile);
   let byokKeys = $state<ByokKeys>({ gemini: '', openai: '', claude: '' });
+  let usage = $state<UsageSummary | null>(null);
+  let showUpgrade = $state(false);
 
   let tasks = $state<Task[]>([]);
   let chatHistory = $state<ChatMessage[]>([]);
@@ -231,6 +235,37 @@
     if (!error && Array.isArray(rows)) briefings = rows;
   }
 
+  async function fetchUsage() {
+    try {
+      const res = await fetch('/api/usage');
+      if (!res.ok) return;
+      const result = await res.json();
+      if (result.success && result.usage) {
+        usage = result.usage as UsageSummary;
+        if (usage.is_pro && profile.plan_tier !== 'pro') {
+          profile.plan_tier = 'pro';
+        }
+      }
+    } catch {
+      // Abaikan error sementara saat memuat kuota
+    }
+  }
+
+  async function refreshPlanStatus(): Promise<boolean> {
+    try {
+      const [profRes] = await Promise.all([fetch('/api/profile'), fetchUsage()]);
+      if (profRes.ok) {
+        const { data: updated } = await profRes.json();
+        if (updated) {
+          profile = { ...profile, ...updated };
+        }
+      }
+      return profile.plan_tier === 'pro' || Boolean(usage?.is_pro);
+    } catch {
+      return false;
+    }
+  }
+
   async function checkServerHealth() {
     try {
       const res = await fetch('/api/ping');
@@ -342,11 +377,18 @@
         } else if (result.action_taken !== 'chat') {
           await fetchTasks();
         }
+        await fetchUsage();
       } else {
         chatHistory = [
           ...chatHistory,
           { role: 'assistant', content: `⚠️ ${result.error || result.reply || 'Terjadi kesalahan.'}` }
         ];
+        if (result.code === 'QUOTA_EXCEEDED') {
+          showToast('Kuota AI harian habis.', 'error', {
+            label: 'Upgrade Pro',
+            action: () => (showUpgrade = true)
+          });
+        }
       }
     } catch {
       chatHistory = [
@@ -673,8 +715,13 @@
       });
       const result = await res.json();
       if (result.success) {
-        await fetchBriefings();
+        await Promise.all([fetchBriefings(), fetchUsage()]);
         showToast('✨ Briefing baru siap dibaca di panel Briefing.', 'info');
+      } else if (result.code === 'QUOTA_EXCEEDED') {
+        showToast(result.error || 'Kuota briefing paket Free sudah terpakai.', 'error', {
+          label: 'Upgrade Pro',
+          action: () => (showUpgrade = true)
+        });
       } else {
         showToast(`⚠️ ${result.error || 'Gagal membuat briefing.'}`, 'error');
       }
@@ -930,7 +977,7 @@
 
     const initApp = async () => {
       isFetchingData = true;
-      await Promise.all([fetchTasks(), fetchMessages(), fetchBriefings(), checkServerHealth()]);
+      await Promise.all([fetchTasks(), fetchMessages(), fetchBriefings(), fetchUsage(), checkServerHealth()]);
       isFetchingData = false;
       checkBriefingTime();
     };
@@ -986,6 +1033,23 @@
     </nav>
 
     <div class="topbar-actions">
+      <button
+        type="button"
+        class="tier-pill tabular-nums"
+        class:pro={profile.plan_tier === 'pro' || Boolean(usage?.is_pro)}
+        onclick={() => (showUpgrade = true)}
+        data-tooltip={profile.plan_tier === 'pro'
+          ? 'Status Hava Pro Selamanya'
+          : 'Lihat kuota & Upgrade ke Pro Selamanya (Rp29.000)'}
+      >
+        {#if profile.plan_tier === 'pro' || usage?.is_pro}
+          ✨ Pro
+        {:else if usage}
+          Free · {usage.chat_used}/{usage.chat_limit}
+        {:else}
+          Upgrade Pro
+        {/if}
+      </button>
       <button
         class="icon-btn"
         onclick={toggleTheme}
@@ -1139,10 +1203,19 @@
   bind:open={showSettings}
   bind:profile
   bind:byokKeys
+  {usage}
   onSaveProfile={saveProfile}
   onTestBriefing={triggerBriefing}
   onTestAiConnection={testAiConnection}
   onTestNotification={testNotificationChannel}
+  onOpenUpgrade={() => (showUpgrade = true)}
+/>
+
+<UpgradeModal
+  bind:open={showUpgrade}
+  {profile}
+  {usage}
+  onRefreshPlan={refreshPlanStatus}
 />
 
 <ConfirmToast {confirmState} {toasts} onDismissToast={dismissToast} />
@@ -1246,6 +1319,32 @@
   .icon-btn:hover { background: var(--surface-subtle); color: var(--text); }
   .icon-btn :global(svg) { width: 16px; height: 16px; }
   .icon-btn.relative { position: relative; }
+
+  .tier-pill {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tier-pill:hover {
+    background: var(--surface-subtle);
+    border-color: var(--accent);
+  }
+
+  .tier-pill.pro {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 
   .badge-dot {
     position: absolute;

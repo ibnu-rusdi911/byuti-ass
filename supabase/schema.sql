@@ -36,7 +36,9 @@ create table if not exists public.profiles (
   custom_personality_prompt text not null default '',
   ai_provider text not null default 'gemini' check (ai_provider in ('gemini', 'openai', 'claude')),
   preferred_model text not null default 'gemini-3.5-flash-lite',
-  plan_tier text not null default 'byok' check (plan_tier in ('byok', 'free', 'pro')),
+  plan_tier text not null default 'free' check (plan_tier in ('byok', 'free', 'pro')),
+  plan_upgraded_at timestamptz,
+  plan_source text,
   ui_theme text not null default 'light' check (ui_theme in ('light', 'dark', 'system')),
   telegram_chat_id text,
   telegram_enabled boolean not null default false,
@@ -271,6 +273,59 @@ create index if not exists idx_push_subscriptions_user
   on public.push_subscriptions (user_id);
 
 -- ----------------------------------------------------------------------------
+-- 6c. Monetisasi: Kuota Harian AI, Voucher, & Log Transaksi Billing
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.ai_usage_daily (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  usage_date text not null,
+  chat_count integer not null default 0 check (chat_count >= 0),
+  morning_briefing_count integer not null default 0 check (morning_briefing_count >= 0),
+  evening_briefing_count integer not null default 0 check (evening_briefing_count >= 0),
+  weekly_recap_count integer not null default 0 check (weekly_recap_count >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, usage_date)
+);
+
+create index if not exists idx_ai_usage_daily_user_date
+  on public.ai_usage_daily (user_id, usage_date desc);
+
+create table if not exists public.vouchers (
+  code text primary key,
+  plan_tier text not null default 'pro' check (plan_tier in ('pro')),
+  max_uses integer not null default 1 check (max_uses >= 1),
+  used_count integer not null default 0 check (used_count >= 0),
+  is_active boolean not null default true,
+  note text,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.voucher_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  voucher_code text not null references public.vouchers(code) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  redeemed_at timestamptz not null default now(),
+  unique (voucher_code, user_id)
+);
+
+create table if not exists public.billing_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  provider text not null check (provider in ('sociabuzz', 'voucher', 'manual')),
+  external_id text unique,
+  email text,
+  amount integer not null default 0,
+  currency text not null default 'IDR',
+  status text not null default 'completed' check (status in ('completed', 'unmatched_email', 'ignored')),
+  raw_payload jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_billing_transactions_user_created
+  on public.billing_transactions (user_id, created_at desc);
+
+-- ----------------------------------------------------------------------------
 -- 7. Row Level Security (RLS)
 -- Setiap user hanya dapat mengakses datanya sendiri
 -- ----------------------------------------------------------------------------
@@ -281,6 +336,10 @@ alter table public.task_logs enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.briefings enable row level security;
 alter table public.push_subscriptions enable row level security;
+alter table public.ai_usage_daily enable row level security;
+alter table public.vouchers enable row level security;
+alter table public.voucher_redemptions enable row level security;
+alter table public.billing_transactions enable row level security;
 
 -- Hak akses eksplisit untuk role authenticated (RLS tetap membatasi per user)
 grant usage on schema public to anon, authenticated;
@@ -290,6 +349,9 @@ grant select, insert, delete on public.task_logs to authenticated;
 grant select, insert, delete on public.chat_messages to authenticated;
 grant select, insert, update, delete on public.briefings to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant select on public.ai_usage_daily to authenticated;
+grant select on public.voucher_redemptions to authenticated;
+grant select on public.billing_transactions to authenticated;
 
 -- Profiles policies
 drop policy if exists "profiles_select_own" on public.profiles;
@@ -404,4 +466,20 @@ create policy "push_subscriptions_update_own"
 drop policy if exists "push_subscriptions_delete_own" on public.push_subscriptions;
 create policy "push_subscriptions_delete_own"
   on public.push_subscriptions for delete
+  using (auth.uid() = user_id);
+
+-- Billing & Usage policies (read-only untuk user; tulis hanya via backend service_role)
+drop policy if exists "ai_usage_daily_select_own" on public.ai_usage_daily;
+create policy "ai_usage_daily_select_own"
+  on public.ai_usage_daily for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "voucher_redemptions_select_own" on public.voucher_redemptions;
+create policy "voucher_redemptions_select_own"
+  on public.voucher_redemptions for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "billing_transactions_select_own" on public.billing_transactions;
+create policy "billing_transactions_select_own"
+  on public.billing_transactions for select
   using (auth.uid() = user_id);

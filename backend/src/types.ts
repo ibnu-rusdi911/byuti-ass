@@ -18,6 +18,8 @@ export type Bindings = {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   APP_PUBLIC_URL?: string;
+  SOCIABUZZ_WEBHOOK_TOKEN?: string;
+  PRO_MIN_AMOUNT_IDR?: string;
 };
 
 export interface ProfileRow {
@@ -32,6 +34,8 @@ export interface ProfileRow {
   ai_provider: AiProvider;
   preferred_model: string;
   plan_tier: string;
+  plan_upgraded_at?: string | null;
+  plan_source?: string | null;
   telegram_chat_id?: string | null;
   telegram_enabled?: boolean;
   web_push_enabled?: boolean;

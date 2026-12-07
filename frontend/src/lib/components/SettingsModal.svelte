@@ -1,19 +1,22 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import type { AiProvider, BriefingType, ByokKeys, UserProfile } from '$lib/types';
+  import type { AiProvider, BriefingType, ByokKeys, UsageSummary, UserProfile } from '$lib/types';
 
   let {
     open = $bindable(),
     profile = $bindable(),
     byokKeys = $bindable(),
+    usage,
     onSaveProfile,
     onTestBriefing,
     onTestAiConnection,
-    onTestNotification
+    onTestNotification,
+    onOpenUpgrade
   }: {
     open: boolean;
     profile: UserProfile;
     byokKeys: ByokKeys;
+    usage: UsageSummary | null;
     onSaveProfile: () => Promise<void>;
     onTestBriefing: (type: BriefingType) => void;
     onTestAiConnection: (params: {
@@ -22,7 +25,10 @@
       apiKey: string;
     }) => Promise<{ ok: boolean; message: string }>;
     onTestNotification: (channel: 'telegram' | 'web_push') => Promise<{ ok: boolean; message: string }>;
+    onOpenUpgrade: () => void;
   } = $props();
+
+  let isPro = $derived(profile.plan_tier === 'pro' || Boolean(usage?.is_pro));
 
   let isSaving = $state(false);
   let isTestingAi = $state(false);
@@ -261,6 +267,33 @@
       </div>
 
       <div class="modal-body form-grid">
+        <div class="plan-banner" class:pro={isPro}>
+          <div class="plan-banner-info">
+            <div class="plan-banner-title">
+              {isPro ? '✨ Hava Pro Selamanya' : 'Paket Free'}
+            </div>
+            <div class="plan-banner-sub tabular-nums">
+              {#if usage}
+                Kuota hari ini: {usage.chat_used}/{usage.chat_limit} chat (reset 00:00 WIB)
+              {:else if isPro}
+                100 chat server/hari + BYOK Unlimited
+              {:else}
+                Maks. 21 chat/hari + 1x briefing pagi, sore &amp; Jumat
+              {/if}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="pill-btn {isPro ? 'outline' : ''}"
+            onclick={() => {
+              open = false;
+              onOpenUpgrade();
+            }}
+          >
+            {isPro ? 'Detail Paket' : 'Upgrade Rp29rb'}
+          </button>
+        </div>
+
         <div class="form-row">
           <label>
             Panggilan Anda
@@ -305,7 +338,11 @@
         </label>
 
         <div class="section-box">
-          <div class="section-box-title">AI Model & BYOK (Bring Your Own Key)</div>
+          <div class="section-box-head">
+            <div class="section-box-title">AI Model &amp; BYOK (Bring Your Own Key)</div>
+            {#if !isPro}<span class="pro-lock-badge">🔒 Khusus Pro</span>{/if}
+          </div>
+          {#if isPro}
           <div class="form-row">
             <label>
               Provider AI
@@ -365,10 +402,31 @@
           <p class="hint">
             Preferensi tersinkron ke akun Google Anda. API Key hanya tersimpan di browser ini dan tidak dicatat ke server.
           </p>
+          {:else}
+          <div class="locked-panel">
+            <p class="hint top-hint">
+              Paket Free menggunakan model <strong>gemini-3.5-flash-lite</strong> bawaan server (21 chat/hari). Upgrade ke <strong>Pro Selamanya (Rp29.000)</strong> untuk membuka BYOK Unlimited (Gemini / OpenAI / Claude) &amp; model <code>gemini-3.6-flash</code>.
+            </p>
+            <button
+              type="button"
+              class="pill-btn outline"
+              onclick={() => {
+                open = false;
+                onOpenUpgrade();
+              }}
+            >
+              Buka BYOK dengan Pro (Rp29.000)
+            </button>
+          </div>
+          {/if}
         </div>
 
         <div class="section-box">
-          <div class="section-box-title">Notifikasi Proaktif (Telegram & Web Push)</div>
+          <div class="section-box-head">
+            <div class="section-box-title">Notifikasi Proaktif (Telegram &amp; Web Push)</div>
+            {#if !isPro}<span class="pro-lock-badge">🔒 Khusus Pro</span>{/if}
+          </div>
+          {#if isPro}
           <p class="hint top-hint">
             Briefing Pagi ({profile.morning_briefing_time.slice(0, 5)}) & Evaluasi Sore ({profile.evening_briefing_time.slice(0, 5)}) otomatis dikirim sesuai jam di atas walaupun tab ditutup.
           </p>
@@ -455,6 +513,23 @@
             <div class="test-status" class:ok={notifStatus.ok} class:err={!notifStatus.ok}>
               {notifStatus.message}
             </div>
+          {/if}
+          {:else}
+          <div class="locked-panel">
+            <p class="hint top-hint">
+              Terima Briefing Pagi &amp; Evaluasi Sore otomatis langsung ke <strong>Bot Telegram</strong> dan <strong>Web Push HP</strong> meskipun aplikasi ditutup.
+            </p>
+            <button
+              type="button"
+              class="pill-btn outline"
+              onclick={() => {
+                open = false;
+                onOpenUpgrade();
+              }}
+            >
+              Aktifkan dengan Pro Selamanya (Rp29.000)
+            </button>
+          </div>
           {/if}
         </div>
 
@@ -573,6 +648,58 @@
   }
   .modal-footer .pill-btn.full {
     margin-top: 0;
+  }
+
+  .plan-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .plan-banner.pro {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .plan-banner-title {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .plan-banner-sub {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
+  }
+  .section-box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .section-box-head .section-box-title {
+    margin-bottom: 0;
+  }
+  .pro-lock-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .locked-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
   .push-header {
     display: flex;

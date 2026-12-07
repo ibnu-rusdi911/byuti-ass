@@ -129,3 +129,29 @@ Workflow `.github/workflows/deploy.yml` otomatis menjalankan test/typecheck dan 
    - Masukkan **Telegram Chat ID** lalu klik **Test Telegram**.
    - Klik **Aktifkan Push**, izinkan notifikasi di browser, lalu klik **Test Push**.
    - Simpan pengaturan agar Cron Trigger `*/15 * * * *` pada `hava-backend` otomatis mengirim **Briefing Pagi** & **Evaluasi Sore** sesuai jam & zona waktu user.
+
+---
+
+## Langkah 6 — Aktivasi Monetisasi 2 Tier (Free vs Pro Selamanya Rp29.000)
+
+1. **Jalankan Migrasi Database Supabase**:
+   Buka **Supabase Dashboard → SQL Editor**, lalu jalankan isi file `supabase/migrations/20261208_monetization_tiers.sql` (membuat tabel `ai_usage_daily`, `vouchers`, `voucher_redemptions`, `billing_transactions`, serta migrasi default `plan_tier` menjadi `'free'`).
+2. **Aktifkan Akun Owner Menjadi Pro** *(opsional, untuk akunmu sendiri)*:
+   ```sql
+   update public.profiles
+   set plan_tier = 'pro', plan_upgraded_at = now(), plan_source = 'manual'
+   where lower(email) = 'email-kamu@gmail.com';
+   ```
+3. **Konfigurasi Webhook SociaBuzz Tribe**:
+   - Daftarkan token rahasia di `hava-backend`:
+     ```bash
+     docker exec -it asisten_backend npx wrangler secret put SOCIABUZZ_WEBHOOK_TOKEN
+     ```
+   - Di **SociaBuzz Tribe → Webhook**, masukkan URL:
+     `https://hava-backend.<subdomain>.workers.dev/api/billing/sociabuzz?token=<SOCIABUZZ_WEBHOOK_TOKEN>`
+   - Setiap transaksi dengan nominal `>= Rp29.000` yang email pembelinya cocok dengan email Google di `profiles` akan otomatis mengaktifkan **Hava Pro Selamanya**.
+4. **Membuat Kode Voucher Pro**:
+   ```bash
+   docker exec asisten_backend node scripts/generate-voucher.mjs 5 1 "Promo Early Bird"
+   ```
+   Salin query `INSERT INTO public.vouchers ...` yang tampil lalu jalankan di Supabase SQL Editor. User tinggal memasukkan kode tersebut di modal **Upgrade Pro** pada `https://hava-ai.my.id`.

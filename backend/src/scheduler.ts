@@ -91,6 +91,7 @@ export async function runScheduledBriefings(env: Bindings, now = new Date()): Pr
   const { data: profilesData, error: profilesError } = await admin
     .from('profiles')
     .select('*')
+    .eq('plan_tier', 'pro')
     .or('telegram_enabled.eq.true,web_push_enabled.eq.true');
 
   if (profilesError) {

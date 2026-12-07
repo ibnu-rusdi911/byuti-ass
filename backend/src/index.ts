@@ -12,6 +12,16 @@ import {
 import { buildBriefingPrompt, buildChatSystemPrompt, buildReportPrompt, normalizeDateToTz } from './prompts';
 import { sendTelegramMessage, sendWebPushNotification } from './notifications';
 import { runScheduledBriefings } from './scheduler';
+import {
+  checkBriefingQuota,
+  checkChatQuota,
+  fetchUserUsageSummary,
+  incrementUsageCounter,
+  isProPlan,
+  processSociaBuzzWebhook,
+  PRO_PRICE_IDR,
+  redeemVoucherForUser
+} from './billing';
 import type {
   AiDecision,
   Bindings,
@@ -34,6 +44,15 @@ function getErrorMessage(error: unknown): string {
 }
 
 const app = new Hono<{ Bindings: Bindings }>();
+
+function createAdminSupabase(env: Bindings) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = env.SUPABASE_URL?.trim();
+  if (!serviceKey || !url) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+}
 
 async function authenticateRequest(c: {
   req: { header: (name: string) => string | undefined };
@@ -118,15 +137,28 @@ app.post('/api/chat', async (c) => {
       custom_personality_prompt: '',
       ai_provider: 'gemini',
       preferred_model: DEFAULT_MODELS.gemini,
-      plan_tier: 'byok'
+      plan_tier: 'free'
     };
 
+    const isPro = isProPlan(profile.plan_tier);
+    const effectiveProvider = isPro ? profile.ai_provider : 'gemini';
+    const effectiveModel = isPro ? profile.preferred_model : DEFAULT_MODELS.gemini;
+    const effectiveByok = isPro ? byokKey : undefined;
+
     const resolvedAi = resolveAiConfig(
-      profile.ai_provider,
-      profile.preferred_model,
-      byokKey,
+      effectiveProvider,
+      effectiveModel,
+      effectiveByok,
       c.env.GEMINI_API_KEY
     );
+
+    const adminSupabase = createAdminSupabase(c.env);
+    const usageSummary = await fetchUserUsageSummary(
+      adminSupabase ?? supabase,
+      user.id,
+      profile.plan_tier
+    );
+    const usingProByok = isPro && resolvedAi.usingByok;
 
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
     const { data: taskRows } = await supabase
@@ -142,6 +174,25 @@ app.post('/api/chat', async (c) => {
     // Mode 1: Briefing (Pagi / Sore / Mingguan)
     if (mode === 'briefing') {
       const briefingType = body.briefing_type || 'morning_briefing';
+      const briefingCheck = checkBriefingQuota({
+        planTier: profile.plan_tier,
+        briefingType,
+        morningCount: usageSummary.morning_briefing_used,
+        eveningCount: usageSummary.evening_briefing_used,
+        weeklyCount: usageSummary.weekly_recap_used
+      });
+      if (!briefingCheck.allowed) {
+        return c.json(
+          {
+            success: false,
+            code: 'QUOTA_EXCEEDED',
+            reply: briefingCheck.error,
+            error: briefingCheck.error
+          },
+          429
+        );
+      }
+
       const systemInstruction = buildBriefingPrompt({ type: briefingType, profile, tasks });
       const rawText = await callAiProvider({
         ...resolvedAi,
@@ -166,6 +217,20 @@ app.post('/api/chat', async (c) => {
 
       if (briefingError) throw briefingError;
 
+      if (adminSupabase) {
+        const usageField =
+          briefingType === 'morning_briefing'
+            ? 'morning_briefing_count'
+            : briefingType === 'evening_briefing'
+              ? 'evening_briefing_count'
+              : briefingType === 'weekly_recap'
+                ? 'weekly_recap_count'
+                : null;
+        if (usageField) {
+          await incrementUsageCounter(adminSupabase, user.id, usageField);
+        }
+      }
+
       return c.json({
         success: true,
         mode: 'briefing',
@@ -173,6 +238,24 @@ app.post('/api/chat', async (c) => {
         briefing: savedBriefing,
         provider_used: resolvedAi.provider
       });
+    }
+
+    // Cek kuota chat harian untuk mode report, extract_preview, dan chat
+    const chatQuota = checkChatQuota({
+      planTier: profile.plan_tier,
+      usingByok: usingProByok,
+      currentChatCount: usageSummary.chat_used
+    });
+    if (!chatQuota.allowed) {
+      return c.json(
+        {
+          success: false,
+          code: 'QUOTA_EXCEEDED',
+          reply: chatQuota.error,
+          error: chatQuota.error
+        },
+        429
+      );
     }
 
     // Mode 2: Boss / Client Report Generator
@@ -212,6 +295,10 @@ app.post('/api/chat', async (c) => {
           title,
           content: `### Versi WhatsApp\n${aiDecision.wa_text || ''}\n\n### Versi Email\n${aiDecision.email_text || ''}`
         });
+      }
+
+      if (adminSupabase && !usingProByok) {
+        await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
       }
 
       return c.json({
@@ -287,6 +374,10 @@ app.post('/api/chat', async (c) => {
           ai_provider: resolvedAi.provider
         }
       ]);
+
+      if (adminSupabase && !usingProByok) {
+        await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+      }
 
       return c.json({
         success: true,
@@ -378,6 +469,10 @@ app.post('/api/chat', async (c) => {
       }
     ]);
 
+    if (adminSupabase && !usingProByok) {
+      await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+    }
+
     return c.json({
       success: true,
       mode: 'chat',
@@ -440,10 +535,27 @@ app.post('/api/test-ai', async (c) => {
     }
 
     const body = await c.req.json<TestAiRequestBody>();
+    const { data: profileData } = await auth.supabase
+      .from('profiles')
+      .select('plan_tier')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+
+    const isPro = isProPlan((profileData as { plan_tier?: string } | null)?.plan_tier);
+    if (!isPro && (auth.byokKey?.trim() || (body.ai_provider && body.ai_provider !== 'gemini'))) {
+      return c.json(
+        {
+          success: false,
+          error: 'Fitur BYOK & pilihan provider lain hanya tersedia di Hava Pro Selamanya (Rp29.000).'
+        },
+        403
+      );
+    }
+
     const resolved = resolveAiConfig(
-      body.ai_provider,
-      body.preferred_model,
-      auth.byokKey,
+      isPro ? body.ai_provider : 'gemini',
+      isPro ? body.preferred_model : DEFAULT_MODELS.gemini,
+      isPro ? auth.byokKey : undefined,
       c.env.GEMINI_API_KEY
     );
 
@@ -484,8 +596,29 @@ app.post('/api/transcribe', async (c) => {
       return c.json({ success: false, error: 'Ukuran rekaman audio terlalu besar (maks ~7 MB).' }, 413);
     }
 
+    const { data: profileData } = await auth.supabase
+      .from('profiles')
+      .select('plan_tier')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+
+    const planTier = (profileData as { plan_tier?: string } | null)?.plan_tier || 'free';
+    const isPro = isProPlan(planTier);
+    const usingProByok = Boolean(isPro && body.ai_provider === 'gemini' && auth.byokKey?.trim());
+
+    const adminSupabase = createAdminSupabase(c.env);
+    const usageSummary = await fetchUserUsageSummary(adminSupabase ?? auth.supabase, auth.user.id, planTier);
+    const quotaCheck = checkChatQuota({
+      planTier,
+      usingByok: usingProByok,
+      currentChatCount: usageSummary.chat_used
+    });
+    if (!quotaCheck.allowed) {
+      return c.json({ success: false, code: 'QUOTA_EXCEEDED', error: quotaCheck.error }, 429);
+    }
+
     const geminiKey =
-      (body.ai_provider === 'gemini' && auth.byokKey?.trim()) || c.env.GEMINI_API_KEY?.trim();
+      (usingProByok && auth.byokKey?.trim()) || c.env.GEMINI_API_KEY?.trim();
 
     if (!geminiKey) {
       return c.json(
@@ -499,6 +632,10 @@ app.post('/api/transcribe', async (c) => {
       base64Audio: body.audio_base64,
       mimeType: body.mime_type || 'audio/webm'
     });
+
+    if (adminSupabase && !usingProByok) {
+      await incrementUsageCounter(adminSupabase, auth.user.id, 'chat_count');
+    }
 
     return c.json({ success: true, transcript });
   } catch (error: unknown) {
@@ -527,9 +664,19 @@ app.post('/api/notifications/test', async (c) => {
 
     const { data: profileData } = await supabase
       .from('profiles')
-      .select('display_name, assistant_name, telegram_chat_id')
+      .select('display_name, assistant_name, telegram_chat_id, plan_tier')
       .eq('id', user.id)
       .maybeSingle();
+
+    if (!isProPlan((profileData as { plan_tier?: string } | null)?.plan_tier)) {
+      return c.json(
+        {
+          success: false,
+          error: 'Notifikasi Proaktif (Telegram & Web Push) hanya tersedia di paket Hava Pro Selamanya (Rp29.000).'
+        },
+        403
+      );
+    }
 
     const assistantName = (profileData as { assistant_name?: string } | null)?.assistant_name || 'Hava';
     const displayName = (profileData as { display_name?: string } | null)?.display_name || 'Bos';
@@ -649,6 +796,120 @@ app.post('/api/telegram/webhook', async (c) => {
     return c.json({ ok: true });
   } catch {
     return c.json({ ok: true });
+  }
+});
+
+// Ringkasan kuota harian & tier user (Free vs Pro Selamanya)
+app.get('/api/usage', async (c) => {
+  try {
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, error: auth.error }, auth.status);
+    }
+
+    const { data: profileData } = await auth.supabase
+      .from('profiles')
+      .select('plan_tier, plan_upgraded_at, plan_source')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+
+    const p = profileData as {
+      plan_tier?: string;
+      plan_upgraded_at?: string | null;
+      plan_source?: string | null;
+    } | null;
+
+    const adminSupabase = createAdminSupabase(c.env);
+    const usage = await fetchUserUsageSummary(
+      adminSupabase ?? auth.supabase,
+      auth.user.id,
+      p?.plan_tier
+    );
+
+    return c.json({
+      success: true,
+      usage,
+      plan_upgraded_at: p?.plan_upgraded_at ?? null,
+      plan_source: p?.plan_source ?? null
+    });
+  } catch (error: unknown) {
+    return c.json({ success: false, error: getErrorMessage(error) }, 500);
+  }
+});
+
+// Redeem kode voucher Pro Selamanya
+app.post('/api/billing/redeem', async (c) => {
+  try {
+    const auth = await authenticateRequest(c);
+    if ('error' in auth) {
+      return c.json({ success: false, error: auth.error }, auth.status);
+    }
+
+    const adminSupabase = createAdminSupabase(c.env);
+    if (!adminSupabase) {
+      return c.json(
+        { success: false, error: 'SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi di server.' },
+        500
+      );
+    }
+
+    const body = (await c.req.json().catch(() => ({}))) as { code?: string };
+    const result = await redeemVoucherForUser({
+      adminSupabase,
+      userId: auth.user.id,
+      userEmail: auth.user.email ?? null,
+      rawCode: body.code || ''
+    });
+
+    if (!result.ok) {
+      return c.json({ success: false, error: result.error }, result.status as 400 | 404);
+    }
+
+    return c.json({ success: true, message: result.message });
+  } catch (error: unknown) {
+    return c.json({ success: false, error: getErrorMessage(error) }, 500);
+  }
+});
+
+// Webhook SociaBuzz Tribe: aktivasi otomatis Hava Pro Selamanya jika nominal >= Rp29.000
+app.post('/api/billing/sociabuzz', async (c) => {
+  try {
+    const expectedToken = c.env.SOCIABUZZ_WEBHOOK_TOKEN?.trim();
+    if (!expectedToken) {
+      return c.json(
+        { ok: false, error: 'SOCIABUZZ_WEBHOOK_TOKEN belum dikonfigurasi di server.' },
+        503
+      );
+    }
+
+    const rawBody = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const headerToken =
+      c.req.header('x-webhook-token') ||
+      c.req.header('x-sociabuzz-token') ||
+      c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ||
+      c.req.query('token') ||
+      (typeof rawBody.webhook_token === 'string' ? rawBody.webhook_token : '') ||
+      (typeof rawBody.token === 'string' ? rawBody.token : '');
+
+    if (headerToken.trim() !== expectedToken) {
+      return c.json({ ok: false, error: 'Invalid webhook token' }, 401);
+    }
+
+    const adminSupabase = createAdminSupabase(c.env);
+    if (!adminSupabase) {
+      return c.json({ ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY belum diset.' }, 500);
+    }
+
+    const minAmount = Number(c.env.PRO_MIN_AMOUNT_IDR || PRO_PRICE_IDR) || PRO_PRICE_IDR;
+    const result = await processSociaBuzzWebhook({
+      adminSupabase,
+      rawBody,
+      minAmountIdr: minAmount
+    });
+
+    return c.json(result);
+  } catch (error: unknown) {
+    return c.json({ ok: false, error: getErrorMessage(error) }, 500);
   }
 });
 

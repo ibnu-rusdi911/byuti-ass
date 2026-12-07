@@ -26,6 +26,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const { user } = await locals.safeGetSession();
   if (!user) return json({ error: 'Unauthorized' }, { status: 401 });
 
+  const { data: profileData } = await locals.supabase
+    .from('profiles')
+    .select('plan_tier')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if ((profileData as { plan_tier?: string } | null)?.plan_tier !== 'pro') {
+    return json(
+      { error: 'Web Push Notification hanya tersedia di paket Hava Pro Selamanya (Rp29.000).' },
+      { status: 403 }
+    );
+  }
+
   const body = (await request.json().catch(() => null)) as PushSubscriptionBody | null;
   const endpoint = body?.endpoint?.trim() || '';
   const p256dh = body?.p256dh?.trim() || '';

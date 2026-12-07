@@ -375,6 +375,25 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Menambahkan detail penyebab error pada `authenticateRequest()` (`backend/src/index.ts`), `forwardPostToWorker()` (`frontend/src/lib/server/workerProxy.ts`), dan prefix `Telegram:` di `backend/src/notifications.ts`.
 - **Verifikasi**: `tsc` backend (**0 errors**), `npm test` backend (**23 passed**), `npm run check` (**0 errors, 0 warnings**), dan `npm run build` (**✔ done**).
 
+### [Monetisasi 2 Tier: Free vs Pro Selamanya Rp29.000 (SociaBuzz + Voucher)] — 2026-12-08
+- **Skema Database (`supabase/migrations/20261208_monetization_tiers.sql`, `supabase/schema.sql`)**:
+  - Menetapkan default `profiles.plan_tier = 'free'` + kolom `plan_upgraded_at` & `plan_source`.
+  - Membuat tabel `ai_usage_daily`, `vouchers`, `voucher_redemptions`, dan `billing_transactions` dengan RLS read-only untuk user (penulisan hanya via `service_role` backend).
+- **Backend Kuota, Redeem Voucher & SociaBuzz Webhook (`backend/`)**:
+  - Menambahkan `backend/src/billing.ts` + `backend/src/billing.test.ts`: kuota **Free** 21 chat/hari (WIB) + 1x briefing pagi, 1x sore, 1x mingguan; **Pro Selamanya** 100 chat/hari fair-use server key + **BYOK Unlimited** + Notifikasi Proaktif Cron.
+  - Memasang guard kuota & Pro-only pada `/api/chat`, `/api/transcribe`, `/api/test-ai`, `/api/notifications/test`, serta `scheduler.ts` (Cron hanya untuk `plan_tier = 'pro'`).
+  - Menambahkan `GET /api/usage`, `POST /api/billing/redeem`, `POST /api/billing/sociabuzz`, dan generator voucher CLI `backend/scripts/generate-voucher.mjs`.
+- **Frontend UI & BFF (`frontend/`)**:
+  - Menambahkan `/api/usage`, `/api/billing/redeem`, serta Pro guard di `/api/notifications/push` & `/api/profile`.
+  - Menambahkan `UpgradeModal.svelte` (perbandingan Free vs Pro Rp29.000, bayar via SociaBuzz, cek status Pro, & tukar kode voucher), badge kuota/tier di Topbar `WorkspaceApp.svelte`, serta kunci Pro (`🔒 Khusus Pro`) pada seksi BYOK & Notifikasi Proaktif di `SettingsModal.svelte`.
+- **Hasil Verifikasi**:
+  - `tsc --noEmit -p backend/tsconfig.json`: **lulus (0 errors)**.
+  - `docker exec asisten_backend npm test`: **5 files, 28 tests passed**.
+  - `docker exec asisten_frontend npm run check`: **0 errors, 0 warnings**.
+  - `docker exec asisten_frontend npm test`: **3 files, 8 tests passed**.
+  - `docker exec asisten_frontend npm run build`: **✔ done**.
+  - `docker exec asisten_backend npx wrangler deploy --dry-run`: **lulus (exit code `0`)**.
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.

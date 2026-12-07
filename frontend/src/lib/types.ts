@@ -30,6 +30,8 @@ export interface UserProfile {
   ai_provider: AiProvider;
   preferred_model: string;
   plan_tier: PlanTier;
+  plan_upgraded_at?: string | null;
+  plan_source?: string | null;
   ui_theme: UiTheme;
   telegram_chat_id?: string | null;
   telegram_enabled?: boolean;
@@ -141,4 +143,21 @@ export interface ByokKeys {
   gemini: string;
   openai: string;
   claude: string;
+}
+
+export interface UsageSummary {
+  tier: 'free' | 'pro';
+  is_pro: boolean;
+  chat_used: number;
+  chat_limit: number;
+  chat_remaining: number;
+  morning_briefing_used: number;
+  morning_briefing_limit: number | null;
+  evening_briefing_used: number;
+  evening_briefing_limit: number | null;
+  weekly_recap_used: number;
+  weekly_recap_limit: number | null;
+  usage_date: string;
+  resets_at_wib: string;
+  pro_price_idr: number;
 }

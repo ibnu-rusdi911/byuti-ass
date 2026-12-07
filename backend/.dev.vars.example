@@ -11,3 +11,7 @@ SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
 # VAPID_PRIVATE_KEY=...
 # VAPID_SUBJECT=mailto:admin@hava-ai.my.id
 # APP_PUBLIC_URL=https://hava-ai.my.id
+
+# Opsional untuk Monetisasi Pro Selamanya (Rp29.000) via SociaBuzz Webhook
+# SOCIABUZZ_WEBHOOK_TOKEN=token-rahasia-webhook-sociabuzz
+# PRO_MIN_AMOUNT_IDR=29000

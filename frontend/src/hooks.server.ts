@@ -40,21 +40,36 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   });
 
+  let cachedSessionPromise: Promise<{
+    session: Awaited<ReturnType<typeof event.locals.supabase.auth.getSession>>['data']['session'];
+    user: Awaited<ReturnType<typeof event.locals.supabase.auth.getUser>>['data']['user'];
+  }> | null = null;
+
   event.locals.safeGetSession = async () => {
-    const {
-      data: { user },
-      error: userError
-    } = await event.locals.supabase.auth.getUser();
+    if (cachedSessionPromise) return cachedSessionPromise;
 
-    if (userError || !user) {
-      return { session: null, user: null };
-    }
+    cachedSessionPromise = (async () => {
+      const {
+        data: { session }
+      } = await event.locals.supabase.auth.getSession();
 
-    const {
-      data: { session }
-    } = await event.locals.supabase.auth.getSession();
+      if (!session) {
+        return { session: null, user: null };
+      }
 
-    return { session, user };
+      const {
+        data: { user },
+        error: userError
+      } = await event.locals.supabase.auth.getUser();
+
+      if (userError || !user) {
+        return { session: null, user: null };
+      }
+
+      return { session, user };
+    })();
+
+    return cachedSessionPromise;
   };
 
   const { pathname } = event.url;

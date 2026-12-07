@@ -469,7 +469,9 @@
             📊 Test Mingguan
           </button>
         </div>
+      </div>
 
+      <div class="modal-footer">
         <button class="pill-btn full" onclick={saveAndClose} disabled={isSaving}>
           {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
         </button>
@@ -543,19 +545,34 @@
     border-top: 1px dashed var(--border);
   }
   .switch-row {
-    display: inline-flex;
+    display: flex;
+    flex-direction: row;
     align-items: center;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 9px;
+    width: fit-content;
     font-size: 13px;
     font-weight: 600;
     color: var(--text);
     cursor: pointer;
+    margin-bottom: 4px;
   }
   .switch-row input[type='checkbox'] {
     width: 16px;
     height: 16px;
+    flex-shrink: 0;
     accent-color: var(--accent);
     margin: 0;
+    cursor: pointer;
+  }
+  .modal-footer {
+    padding: 12px 22px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .modal-footer .pill-btn.full {
+    margin-top: 0;
   }
   .push-header {
     display: flex;

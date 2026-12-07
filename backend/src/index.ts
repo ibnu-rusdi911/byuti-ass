@@ -46,6 +46,14 @@ async function authenticateRequest(c: {
 
   const token = authHeader.slice(7).trim();
   const byokKey = c.req.header('x-byok-api-key');
+
+  if (!c.env.SUPABASE_URL?.trim() || !c.env.SUPABASE_ANON_KEY?.trim()) {
+    return {
+      error: 'Konfigurasi SUPABASE_URL / SUPABASE_ANON_KEY belum lengkap di backend.',
+      status: 500 as const
+    };
+  }
+
   const supabase = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: `Bearer ${token}` } }
   });
@@ -56,7 +64,8 @@ async function authenticateRequest(c: {
   } = await supabase.auth.getUser(token);
 
   if (authError || !user) {
-    return { error: 'Unauthorized', status: 401 as const };
+    const detail = authError?.message ? ` (${authError.message})` : '';
+    return { error: `Unauthorized${detail}`, status: 401 as const };
   }
 
   return { supabase, user, byokKey };

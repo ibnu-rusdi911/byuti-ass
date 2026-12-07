@@ -107,7 +107,7 @@ export async function sendTelegramMessage(params: {
       return {
         ok: false,
         status: res.status,
-        error: data?.description || `Telegram HTTP ${res.status}`
+        error: `Telegram: ${data?.description || `HTTP ${res.status}`}`
       };
     }
 

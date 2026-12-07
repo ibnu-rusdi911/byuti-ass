@@ -366,6 +366,15 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
 - Menambahkan `normalizeGeminiModel()` agar model lama (`gemini-1.*` / `gemini-2.*`) yang masih tersimpan di `profiles.preferred_model` otomatis diarahkan ke `gemini-3.5-flash-lite`, serta menandai error `404` / *"no longer available"* sebagai fallbackable di `isTransientGeminiError()`.
 - Memperbarui preset model Gemini di `frontend/src/lib/components/SettingsModal.svelte` dan unit test di `backend/src/ai.test.ts` (**23 tests passed**).
 
+### [Fix Layout Pengaturan & Auth Session `Unauthorized` pada Test Notifikasi] — 2026-12-07
+- **Perbaikan Layout `SettingsModal.svelte`**:
+  - Menambahkan `flex-direction: row` pada `.switch-row` agar checkbox *"Kirim Briefing ke Telegram"* sejajar horizontal dengan labelnya (tidak lagi tertumpuk vertikal oleh `.form-grid label`).
+  - Memindahkan tombol **Simpan Pengaturan** ke `.modal-footer` terpisah yang menempel rapi di bawah modal agar tidak terpotong area scroll.
+- **Perbaikan Auth Session & Diagnostik Error Notifikasi**:
+  - Memperbarui `safeGetSession()` di `frontend/src/hooks.server.ts` agar memanggil `getSession()` sebelum `getUser()` (supaya token kedaluwarsa otomatis di-refresh) dan di-memoize sekali per request.
+  - Menambahkan detail penyebab error pada `authenticateRequest()` (`backend/src/index.ts`), `forwardPostToWorker()` (`frontend/src/lib/server/workerProxy.ts`), dan prefix `Telegram:` di `backend/src/notifications.ts`.
+- **Verifikasi**: `tsc` backend (**0 errors**), `npm test` backend (**23 passed**), `npm run check` (**0 errors, 0 warnings**), dan `npm run build` (**✔ done**).
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.

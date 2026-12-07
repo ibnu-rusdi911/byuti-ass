@@ -38,7 +38,10 @@ export async function callBackendWorker(
 export async function forwardPostToWorker(event: RequestEvent, workerPath: string) {
   const { session, user } = await event.locals.safeGetSession();
   if (!user || !session?.access_token) {
-    return json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    return json(
+      { success: false, error: 'Sesi login berakhir, silakan muat ulang halaman lalu coba lagi.' },
+      { status: 401 }
+    );
   }
 
   const byokApiKey = event.request.headers.get('x-byok-api-key');

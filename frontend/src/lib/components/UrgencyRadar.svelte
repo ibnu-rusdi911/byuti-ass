@@ -9,7 +9,8 @@
     onMarkDone,
     onSetDoing,
     onPostponeTomorrow,
-    onAddManual
+    onAddManual,
+    onOpenBoard
   }: {
     tasks: Task[];
     onSelectTask: (task: Task) => void;
@@ -17,6 +18,7 @@
     onSetDoing: (task: Task) => void;
     onPostponeTomorrow: (task: Task) => void;
     onAddManual: () => void;
+    onOpenBoard: () => void;
   } = $props();
 
   let collapsedOnMobile = $state(false);
@@ -53,13 +55,22 @@
       .slice(0, 6)
   );
 
+  let otherActiveTasksAll = $derived.by(() => {
+    const shownIds = new Set(
+      [...overdueTasks, ...dueSoonTasks, ...focusTasks].map((t) => t.id ?? t.title)
+    );
+    return activeTasks.filter((t) => !shownIds.has(t.id ?? t.title));
+  });
+
+  let otherActiveTasks = $derived(otherActiveTasksAll.slice(0, 8));
+
   function formatDeadline(iso: string | null | undefined): string {
     if (!iso) return '';
     return formatDateTimeTz(iso, 'Asia/Jakarta', true);
   }
 </script>
 
-<aside class="radar-panel" aria-label="Radar Deadline dan Fokus">
+<aside class="radar-panel" data-tour="radar" aria-label="Radar Deadline dan Fokus">
   <div class="radar-header">
     <div>
       <h3>Radar Prioritas</h3>
@@ -243,6 +254,56 @@
         {/each}
       {/if}
     </div>
+
+    <!-- 4. DAFTAR TUGAS LAINNYA (TODO / MASUK) -->
+    {#if otherActiveTasksAll.length > 0}
+      <div class="radar-group">
+        <div class="group-title todo">
+          <Icon name="kanban" />
+          <span>Daftar Tugas Masuk ({otherActiveTasksAll.length})</span>
+        </div>
+        {#each otherActiveTasks as task (task.id ?? task.title)}
+          <div class="radar-item">
+            <button
+              class="done-check"
+              onclick={() => onMarkDone(task)}
+              data-tooltip="Tandai selesai"
+              data-tooltip-pos="right"
+              aria-label="Tandai selesai"
+            >
+              <Icon name="check" />
+            </button>
+            <button class="item-main" onclick={() => onSelectTask(task)}>
+              <span class="item-title">{task.title}</span>
+              <span class="item-meta tabular-nums">
+                {task.status.toUpperCase()}
+                {#if task.due_date}· {formatDeadline(task.due_date)}{/if}
+                {#if task.project_or_client}· {task.project_or_client}{/if}
+              </span>
+            </button>
+            <div class="radar-item-actions">
+              <button
+                class="triage-btn"
+                onclick={() => onSetDoing(task)}
+                data-tooltip="Mulai kerjakan (Doing)"
+                data-tooltip-pos="top-end"
+                aria-label="Mulai kerjakan"
+              >
+                <Icon name="rocket" />
+              </button>
+              <span class="prio-tag {task.priority}">{task.priority}</span>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  <div class="radar-footer">
+    <button type="button" class="board-jump-btn" onclick={onOpenBoard}>
+      <span>Lihat semua di Board (Kanban)</span>
+      <span aria-hidden="true">→</span>
+    </button>
   </div>
 </aside>
 
@@ -341,6 +402,37 @@
   .group-title.danger { color: var(--danger); }
   .group-title.warning { color: var(--warning); }
   .group-title.focus { color: var(--accent); }
+  .group-title.todo { color: var(--text-soft); }
+
+  .radar-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-subtle);
+    flex-shrink: 0;
+  }
+
+  .board-jump-btn {
+    width: 100%;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .board-jump-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 
   .group-empty {
     margin: 0;

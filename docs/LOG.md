@@ -411,6 +411,17 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Menambahkan pengecekan & logging error eksplisit pada `incrementUsageCounter()` agar kegagalan query/upsert `ai_usage_daily` tidak ditelan diam-diam.
   - Mengembalikan objek `usage` terbaru langsung di respons `POST /api/chat` (chat, extract_preview, report, briefing) sehingga indikator `Free · X/21` di Topbar langsung terbarui instan.
 
+### [FTUX Upgrade: Daftar Tugas Masuk di Radar, Chip Konfirmasi Chat, & Spotlight Tour 4 Langkah] — 2026-12-08
+- **`UrgencyRadar.svelte`**:
+  - Menambahkan bagian ke-4 **Daftar Tugas Masuk (`Todo`)** agar setiap tugas baru dari chat (termasuk `todo` prioritas `medium`/`low` tanpa deadline 48 jam) langsung tampil di sebelah chat tanpa harus pindah tab.
+  - Menambahkan tombol footer **Lihat semua di Board (Kanban) →**.
+- **`AssistantHub.svelte`**:
+  - Menambahkan 3 tombol contoh prompt 1-klik saat riwayat chat masih kosong untuk pengguna baru.
+  - Menambahkan strip konfirmasi tugas (`✓ [STATUS] Judul Tugas` yang bisa diklik + pintasan `Lihat di Board →`) di bawah balasan AI setiap kali tugas dibuat/diperbarui.
+- **`OnboardingTour.svelte` & `WorkspaceApp.svelte`**:
+  - Membuat tur interaktif 4 langkah dengan latar gelap & sorotan elemen (*Chat/Smart Paste*, *Radar Prioritas*, *Tab Board*, *Laporan Atasan*), otomatis muncul 1x untuk user baru (disimpan di `localStorage` per akun), dapat di-skip kapan saja, dan dapat diputar ulang lewat tombol `?` di Topbar.
+- **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**8 passed**), dan `npm run build` (**✔ done**).
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.

@@ -14,6 +14,7 @@
   import NotificationsDrawer from '$lib/components/NotificationsDrawer.svelte';
   import SettingsModal from '$lib/components/SettingsModal.svelte';
   import UpgradeModal from '$lib/components/UpgradeModal.svelte';
+  import OnboardingTour from '$lib/components/OnboardingTour.svelte';
   import ConfirmToast from '$lib/components/ConfirmToast.svelte';
   import type {
     BriefingItem,
@@ -69,6 +70,23 @@
   let byokKeys = $state<ByokKeys>({ gemini: '', openai: '', claude: '' });
   let usage = $state<UsageSummary | null>(null);
   let showUpgrade = $state(false);
+  let showTour = $state(false);
+
+  function getTourStorageKey() {
+    return `hava_tour_v1_done_${profile.id || 'default'}`;
+  }
+
+  function startTour() {
+    activeView = 'assistant';
+    showTour = true;
+  }
+
+  function finishTour() {
+    showTour = false;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(getTourStorageKey(), '1');
+    }
+  }
 
   let tasks = $state<Task[]>([]);
   let chatHistory = $state<ChatMessage[]>([]);
@@ -370,7 +388,12 @@
       if (result.success) {
         chatHistory = [
           ...chatHistory,
-          { role: 'assistant', content: result.reply, action_taken: result.action_taken }
+          {
+            role: 'assistant',
+            content: result.reply,
+            action_taken: result.action_taken,
+            affected_task_ids: Array.isArray(result.affected_task_ids) ? result.affected_task_ids : []
+          }
         ];
         if (result.mode === 'extract_preview' && Array.isArray(result.preview_tasks)) {
           pendingPreview = result.preview_tasks;
@@ -989,6 +1012,12 @@
       await Promise.all([fetchTasks(), fetchMessages(), fetchBriefings(), fetchUsage(), checkServerHealth()]);
       isFetchingData = false;
       checkBriefingTime();
+
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem(getTourStorageKey())) {
+        setTimeout(() => {
+          if (activeView === 'assistant') showTour = true;
+        }, 380);
+      }
     };
 
     initApp();
@@ -1035,7 +1064,11 @@
         <Icon name="sparkle" />
         <span>Assistant</span>
       </button>
-      <button class:active={activeView === 'board'} onclick={() => (activeView = 'board')}>
+      <button
+        class:active={activeView === 'board'}
+        data-tour="board-tab"
+        onclick={() => (activeView = 'board')}
+      >
         <Icon name="kanban" />
         <span>Board</span>
       </button>
@@ -1094,6 +1127,14 @@
       </button>
       <button
         class="icon-btn"
+        onclick={startTour}
+        data-tooltip="Panduan singkat"
+        aria-label="Panduan singkat"
+      >
+        <span class="help-q" aria-hidden="true">?</span>
+      </button>
+      <button
+        class="icon-btn"
         onclick={() => (showSettings = true)}
         data-tooltip="Pengaturan & BYOK"
         aria-label="Pengaturan & BYOK"
@@ -1124,6 +1165,7 @@
           assistantName={profile.assistant_name}
           aiProvider={profile.ai_provider}
           {usingByok}
+          {tasks}
           {chatHistory}
           bind:inputMessage
           bind:pasteMode
@@ -1139,6 +1181,8 @@
           onDismissPreview={() => (pendingPreview = [])}
           onOpenReport={() => (showReportModal = true)}
           onClearChat={clearChatHistory}
+          onSelectTask={openTaskModal}
+          onOpenBoard={() => (activeView = 'board')}
         />
 
         <UrgencyRadar
@@ -1148,6 +1192,7 @@
           onSetDoing={(task) => updateTaskStatusOptimistic(task, 'doing', 'Mulai dikerjakan')}
           onPostponeTomorrow={postponeTomorrow}
           onAddManual={openAddForm}
+          onOpenBoard={() => (activeView = 'board')}
         />
       </div>
     {:else}
@@ -1226,6 +1271,8 @@
   {usage}
   onRefreshPlan={refreshPlanStatus}
 />
+
+<OnboardingTour bind:open={showTour} onFinish={finishTour} />
 
 <ConfirmToast {confirmState} {toasts} onDismissToast={dismissToast} />
 
@@ -1328,6 +1375,7 @@
   .icon-btn:hover { background: var(--surface-subtle); color: var(--text); }
   .icon-btn :global(svg) { width: 16px; height: 16px; }
   .icon-btn.relative { position: relative; }
+  .help-q { font-size: 14px; font-weight: 800; line-height: 1; }
 
   .tier-pill {
     height: 36px;

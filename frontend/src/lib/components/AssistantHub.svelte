@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
-  import type { ChatMessage, ExtractedTaskPreview, ServerStatus } from '$lib/types';
+  import type { ChatMessage, ExtractedTaskPreview, ServerStatus, Task } from '$lib/types';
   import { fromTzDateTimeInput, toTzDateTimeInput } from '$lib/utils/datetime';
   import { renderMarkdown } from '$lib/utils/markdown';
 
@@ -9,6 +9,7 @@
     assistantName,
     aiProvider,
     usingByok,
+    tasks = [],
     chatHistory,
     inputMessage = $bindable(),
     pasteMode = $bindable(),
@@ -23,11 +24,14 @@
     onSavePreview,
     onDismissPreview,
     onOpenReport,
-    onClearChat
+    onClearChat,
+    onSelectTask,
+    onOpenBoard
   }: {
     assistantName: string;
     aiProvider: string;
     usingByok: boolean;
+    tasks?: Task[];
     chatHistory: ChatMessage[];
     inputMessage: string;
     pasteMode: boolean;
@@ -43,7 +47,15 @@
     onDismissPreview: () => void;
     onOpenReport: () => void;
     onClearChat: () => void;
+    onSelectTask: (task: Task) => void;
+    onOpenBoard: () => void;
   } = $props();
+
+  function getAffectedTasks(ids?: string[]): Task[] {
+    if (!Array.isArray(ids) || ids.length === 0) return [];
+    const idSet = new Set(ids);
+    return tasks.filter((t) => t.id && idSet.has(t.id));
+  }
 
   let messagesEl: HTMLDivElement | undefined = $state();
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -96,7 +108,7 @@
   let selectedCount = $derived(pendingPreview.filter((t) => t.selected !== false).length);
 </script>
 
-<section class="assistant-hub" aria-label="Workspace Asisten AI">
+<section class="assistant-hub" data-tour="chat" aria-label="Workspace Asisten AI">
   <header class="hub-head">
     <div class="hub-identity">
       <div class="avatar-pill"><Icon name="sparkle" /></div>
@@ -123,6 +135,7 @@
     <div class="hub-head-actions">
       <button
         class="chip-btn"
+        data-tour="report"
         onclick={onOpenReport}
         data-tooltip="Buat laporan cepat untuk atasan"
         data-tooltip-pos="bottom-end"
@@ -172,12 +185,39 @@
       <div class="welcome-empty">
         <p class="welcome-title">Halo! Apa yang perlu saya bantu bereskan hari ini?</p>
         <p class="welcome-sub">
-          Tempel chat WA/email, ketik perintah santai, atau tekan mikrofon untuk mulai.
+          Tempel chat WA/email, ketik perintah santai, atau tekan mikrofon. Tugas yang kamu catat akan langsung muncul di panel kanan &amp; Board.
         </p>
+        <div class="starter-prompts">
+          <button
+            type="button"
+            class="starter-btn"
+            onclick={() => onSend('Catat tugas: kirim laporan progres besok jam 15.00 WIB', 'chat')}
+          >
+            "Catat tugas: kirim laporan progres besok jam 15.00 WIB"
+          </button>
+          <button
+            type="button"
+            class="starter-btn"
+            onclick={() => onSend('Bantu catat 2 tugas hari ini: revisi materi presentasi dan follow up klien', 'chat')}
+          >
+            "Catat 2 tugas hari ini: revisi materi &amp; follow up klien"
+          </button>
+          <button
+            type="button"
+            class="starter-btn accent"
+            onclick={() => {
+              pasteMode = true;
+              textareaEl?.focus();
+            }}
+          >
+            Coba Mode Smart Paste WA / Email
+          </button>
+        </div>
       </div>
     {/if}
 
     {#each chatHistory as msg, idx (msg.id ?? idx)}
+      {@const linkedTasks = msg.role === 'assistant' ? getAffectedTasks(msg.affected_task_ids) : []}
       <div class="msg-row {msg.role}">
         <div class="msg-bubble">
           {#if msg.input_mode === 'paste'}
@@ -186,6 +226,25 @@
             <div class="msg-tag">Voice</div>
           {/if}
           <div class="markdown-body">{@html renderMarkdown(msg.content)}</div>
+
+          {#if msg.role === 'assistant' && (linkedTasks.length > 0 || msg.action_taken === 'create' || msg.action_taken === 'update')}
+            <div class="task-confirm-strip">
+              {#each linkedTasks as task (task.id)}
+                <button
+                  type="button"
+                  class="task-confirm-chip"
+                  onclick={() => onSelectTask(task)}
+                >
+                  <span class="chip-check" aria-hidden="true">✓</span>
+                  <span class="chip-status">{task.status.toUpperCase()}</span>
+                  <span class="chip-title">{task.title}</span>
+                </button>
+              {/each}
+              <button type="button" class="task-board-link" onclick={onOpenBoard}>
+                Lihat di Board →
+              </button>
+            </div>
+          {/if}
         </div>
       </div>
     {/each}
@@ -791,6 +850,108 @@
 
   .send-btn :global(svg) { width: 14px; height: 14px; }
   .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .starter-prompts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .starter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .starter-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface-subtle);
+  }
+
+  .starter-btn.accent {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .task-confirm-strip {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .task-confirm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .task-confirm-chip:hover {
+    border-color: var(--accent);
+  }
+
+  .chip-check {
+    color: var(--success);
+    font-weight: 800;
+  }
+
+  .chip-status {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .task-board-link {
+    background: transparent;
+    border: none;
+    padding: 4px 6px;
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .task-board-link:hover {
+    text-decoration: underline;
+  }
 
   @media (max-width: 960px) {
     .assistant-hub {

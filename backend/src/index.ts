@@ -217,6 +217,7 @@ app.post('/api/chat', async (c) => {
 
       if (briefingError) throw briefingError;
 
+      let nextUsage = usageSummary;
       if (adminSupabase) {
         const usageField =
           briefingType === 'morning_briefing'
@@ -227,7 +228,10 @@ app.post('/api/chat', async (c) => {
                 ? 'weekly_recap_count'
                 : null;
         if (usageField) {
-          await incrementUsageCounter(adminSupabase, user.id, usageField);
+          const inc = await incrementUsageCounter(adminSupabase, user.id, usageField);
+          if (inc.ok) {
+            nextUsage = await fetchUserUsageSummary(adminSupabase, user.id, profile.plan_tier);
+          }
         }
       }
 
@@ -236,7 +240,8 @@ app.post('/api/chat', async (c) => {
         mode: 'briefing',
         reply: aiDecision.reply_message,
         briefing: savedBriefing,
-        provider_used: resolvedAi.provider
+        provider_used: resolvedAi.provider,
+        usage: nextUsage
       });
     }
 
@@ -297,8 +302,12 @@ app.post('/api/chat', async (c) => {
         });
       }
 
+      let nextUsage = usageSummary;
       if (adminSupabase && !usingProByok) {
-        await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+        const inc = await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+        if (inc.ok) {
+          nextUsage = await fetchUserUsageSummary(adminSupabase, user.id, profile.plan_tier);
+        }
       }
 
       return c.json({
@@ -308,7 +317,8 @@ app.post('/api/chat', async (c) => {
         wa_text: aiDecision.wa_text || aiDecision.reply_message,
         email_text: aiDecision.email_text || aiDecision.reply_message,
         reply: aiDecision.reply_message,
-        provider_used: resolvedAi.provider
+        provider_used: resolvedAi.provider,
+        usage: nextUsage
       });
     }
 
@@ -375,8 +385,12 @@ app.post('/api/chat', async (c) => {
         }
       ]);
 
+      let nextUsage = usageSummary;
       if (adminSupabase && !usingProByok) {
-        await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+        const inc = await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+        if (inc.ok) {
+          nextUsage = await fetchUserUsageSummary(adminSupabase, user.id, profile.plan_tier);
+        }
       }
 
       return c.json({
@@ -385,7 +399,8 @@ app.post('/api/chat', async (c) => {
         reply: aiDecision.reply_message,
         preview_tasks: previewTasks,
         action_taken: 'preview',
-        provider_used: resolvedAi.provider
+        provider_used: resolvedAi.provider,
+        usage: nextUsage
       });
     }
 
@@ -469,8 +484,12 @@ app.post('/api/chat', async (c) => {
       }
     ]);
 
+    let nextUsage = usageSummary;
     if (adminSupabase && !usingProByok) {
-      await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+      const inc = await incrementUsageCounter(adminSupabase, user.id, 'chat_count');
+      if (inc.ok) {
+        nextUsage = await fetchUserUsageSummary(adminSupabase, user.id, profile.plan_tier);
+      }
     }
 
     return c.json({
@@ -479,7 +498,8 @@ app.post('/api/chat', async (c) => {
       reply: aiDecision.reply_message,
       action_taken: aiDecision.action,
       affected_task_ids: affectedTaskIds,
-      provider_used: resolvedAi.provider
+      provider_used: resolvedAi.provider,
+      usage: nextUsage
     });
   } catch (error: unknown) {
     console.error('Backend Chat Error:', getErrorMessage(error));

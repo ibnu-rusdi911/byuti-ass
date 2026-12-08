@@ -1,13 +1,14 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 
-/** Memanggil Worker backend lewat Cloudflare Service Binding atau fallback HTTP URL lokal. */
+/** Memanggil Worker backend lewat Cloudflare Service Binding (produksi) atau HTTP URL lokal (Docker/dev). */
 export async function callBackendWorker(
   event: RequestEvent,
   workerPath: string,
   init: RequestInit
 ): Promise<{ status: number; data: Record<string, unknown> }> {
-  const binding = event.platform?.env?.BACKEND;
+  const binding = !dev ? event.platform?.env?.BACKEND : undefined;
   let res: Response;
 
   if (binding) {

@@ -377,7 +377,11 @@
         } else if (result.action_taken !== 'chat') {
           await fetchTasks();
         }
-        await fetchUsage();
+        if (result.usage) {
+          usage = result.usage as UsageSummary;
+        } else {
+          await fetchUsage();
+        }
       } else {
         chatHistory = [
           ...chatHistory,
@@ -715,7 +719,12 @@
       });
       const result = await res.json();
       if (result.success) {
-        await Promise.all([fetchBriefings(), fetchUsage()]);
+        if (result.usage) {
+          usage = result.usage as UsageSummary;
+          await fetchBriefings();
+        } else {
+          await Promise.all([fetchBriefings(), fetchUsage()]);
+        }
         showToast('✨ Briefing baru siap dibaca di panel Briefing.', 'info');
       } else if (result.code === 'QUOTA_EXCEEDED') {
         showToast(result.error || 'Kuota briefing paket Free sudah terpakai.', 'error', {

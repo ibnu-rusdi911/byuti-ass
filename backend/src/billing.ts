@@ -233,15 +233,20 @@ export async function incrementUsageCounter(
   userId: string,
   field: 'chat_count' | 'morning_briefing_count' | 'evening_briefing_count' | 'weekly_recap_count',
   now: Date = new Date()
-): Promise<void> {
+): Promise<{ ok: boolean; error?: string }> {
   const { dateKey } = getWibDateInfo(now);
 
-  const { data: existing } = await adminSupabase
+  const { data: existing, error: selectErr } = await adminSupabase
     .from('ai_usage_daily')
     .select('chat_count, morning_briefing_count, evening_briefing_count, weekly_recap_count')
     .eq('user_id', userId)
     .eq('usage_date', dateKey)
     .maybeSingle();
+
+  if (selectErr) {
+    console.error('incrementUsageCounter select error:', selectErr.message);
+    return { ok: false, error: selectErr.message };
+  }
 
   const row = (existing as Partial<UsageRow> | null) ?? {};
   const nextPayload = {
@@ -257,9 +262,16 @@ export async function incrementUsageCounter(
     updated_at: new Date().toISOString()
   };
 
-  await adminSupabase
+  const { error: upsertErr } = await adminSupabase
     .from('ai_usage_daily')
     .upsert(nextPayload, { onConflict: 'user_id,usage_date' });
+
+  if (upsertErr) {
+    console.error('incrementUsageCounter upsert error:', upsertErr.message);
+    return { ok: false, error: upsertErr.message };
+  }
+
+  return { ok: true };
 }
 
 export async function redeemVoucherForUser(params: {

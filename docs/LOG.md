@@ -403,6 +403,14 @@ Proyek ditemukan dalam kondisi mangkrak di tengah transisi menuju sistem multi-r
   - Merapikan `login/+page.svelte` menjadi layout split 2 kolom (form Google login + ringkasan fitur & paket) yang responsif di mobile.
 - **Verifikasi**: `npm run check` (**0 errors, 0 warnings**), `npm test` (**8 passed**), dan `npm run build` (**✔ done**).
 
+### [Fix Local Docker Worker Proxy & Instant Usage Sync] — 2026-12-08
+- **Fix Koneksi Local Docker (`frontend/src/lib/server/workerProxy.ts`)**:
+  - Melewati Service Binding stub Miniflare saat `dev === true` (`!dev ? event.platform?.env?.BACKEND : undefined`) agar dev lokal Docker selalu memakai `HONO_API_URL=http://asisten_backend:8787`, sementara produksi Cloudflare Workers tetap memakai Service Binding `BACKEND` (`hava-backend`).
+  - Terverifikasi live: `GET http://localhost:5174/api/ping` → `{"status":"online","model":"gemini-3.5-flash-lite","ai_test_response":"OK"}`.
+- **Perbaikan Pencatatan & Sinkronisasi Kuota Harian (`backend/src/billing.ts`, `backend/src/index.ts`, `WorkspaceApp.svelte`)**:
+  - Menambahkan pengecekan & logging error eksplisit pada `incrementUsageCounter()` agar kegagalan query/upsert `ai_usage_daily` tidak ditelan diam-diam.
+  - Mengembalikan objek `usage` terbaru langsung di respons `POST /api/chat` (chat, extract_preview, report, briefing) sehingga indikator `Free · X/21` di Topbar langsung terbarui instan.
+
 ### [Fase C: Proactive Notifications — Cloudflare Cron, Telegram Bot & Web Push VAPID] — 2026-12-07
 - **Database & Migrasi (`supabase/schema.sql`, `supabase/migrations/20261207_proactive_notifications.sql`)**:
   - Menambahkan kolom `telegram_chat_id`, `telegram_enabled`, `web_push_enabled`, `last_morning_briefing_date`, `last_evening_briefing_date`, serta `last_weekly_recap_date` pada tabel `profiles`.
